@@ -34,6 +34,8 @@ DEFAULT_CONFIG = {
     "ai_provider": "openai",
     "password": "",
     "locked": False,
+    "colour_preset": "green",
+    "type_speed": 25,
     "command_history_1": "",
     "command_history_2": "",
     "command_history_3": "",
@@ -118,9 +120,11 @@ def load_config(config_file=CONFIG_FILE):
         
         return config
 
-def reset_default_config():
-    global CONFIG_FILE
-    CONFIG_FILE = DEFAULT_CONFIG
+def reset_default_config(config_file=CONFIG_FILE):
+    config = DEFAULT_CONFIG.copy()
+    if save_config(config, config_file):
+        return config
+    return None
 
 def update_config(config, **updates):
     """updates selected values and saves them"""

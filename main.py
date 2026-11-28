@@ -15,6 +15,17 @@ import config_manager
 stateVars.CONFIG_FILE = config_manager.CONFIG_FILE 
 stateVars.config = config_manager.load_config()
 
+saved_preset = stateVars.config.get("colour_preset", "green")
+if saved_preset in stateVars.colour_presets:
+    stateVars.current_colour_index = stateVars.colour_preset_names.index(saved_preset)
+    stateVars.foreground_colour = stateVars.colour_presets[saved_preset][0]
+else:
+    stateVars.current_colour_index = 0
+    stateVars.foreground_colour = stateVars.colour_presets["green"][0]
+
+stateVars.typeSpeed =stateVars.config.get("type_speed", 25)
+
+
 quiz_defs.load_saved_history()
 
 app_icon = quiz_defs.resource_path("app-icon.ico")

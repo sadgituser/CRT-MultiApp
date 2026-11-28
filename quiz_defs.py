@@ -113,39 +113,69 @@ def stop_crt_flicker():
     stateVars.termText.configure(fg=stateVars.foreground_colour)
     stateVars.termEntry.configure(fg=stateVars.foreground_colour)
 
-def change_colour():
-    stateVars.current_colour_index = (stateVars.current_colour_index + 1) % len(stateVars.colour_preset_names)
-    preset_name = stateVars.colour_preset_names[stateVars.current_colour_index]
-    stateVars.foreground_colour = stateVars.colour_presets[preset_name][0]
+def apply_colour_preset(preset_name):
+    if preset_name not in stateVars.colour_presets:
+        print_term(f"Unknown colour '{preset_name}'. Available {', '.join(stateVars.colour_preset_names)}\n")
+        return
 
+    stateVars.current_colour_index = stateVars.colour_preset_names.index(preset_name)
+    stateVars.foreground_colour = stateVars.colour_presets[preset_name][0]
+    
+    stateVars.titleLabel.configure(fg=stateVars.foreground_colour)
     stateVars.clockLabel.configure(fg=stateVars.foreground_colour)
     stateVars.promptLabel.configure(fg=stateVars.foreground_colour)
-    stateVars.termEntry.configure(
-        fg=stateVars.foreground_colour,
-        insertbackground=stateVars.foreground_colour,
-        highlightbackground=stateVars.foreground_colour
-    )
-    stateVars.termText.configure(insertbackground=stateVars.foreground_colour)
-    print_term(f"Colour preset changed to {preset_name}\n")
+    stateVars.termEntry.configure(fg=stateVars.foreground_colour, insertbackground=stateVars.foreground_colour, highlightbackground=stateVars.foreground_colour)
+    stateVars.termText.configure(fg=stateVars.foreground_colour, insertbackground=stateVars.foreground_colour)
+
+    config_manager.update_config(stateVars.config, colour_preset=preset_name)
+    print_term(f"Colour preset changed to {preset_name}.\n")
+
+def change_colour():
+    next_index = (stateVars.current_colour_index + 1) % len(stateVars.colour_preset_names)
+    apply_colour_preset(stateVars.colour_preset_names[next_index])
 
 def set_speed(typingSpeed):
     stateVars.typeSpeed = typingSpeed
+    config_manager.update_config(stateVars.config, type_speed=typingSpeed)
 
 def prompt_custom_speed():
     stateVars.waiting_for_custom_speed = True
-    print_term("Enter custom typing delay in ms (e.g. 5 to 200):")
+    print_term("Enter custom typing delay in ms (e.g. 5 to 200):\n")
 
 def handle_custom_speed_input(raw_cmd):
     stateVars.waiting_for_custom_speed = False
     try:
         speed_ms = int(raw_cmd)
         if speed_ms < 1:
-            raise ValueError("Speed must be positive")
+            raise ValueError("Speed must be positive\n")
         set_speed(speed_ms)
-        print_term(f"Custom speed set to {speed_ms}ms")
+        print_term(f"Custom speed set to {speed_ms}ms\n")
     except ValueError:
-        print_term("Invalid number. Keeping current speed.")
+        print_term("Invalid number. Keeping current speed.\n")
 
+def reset_app_config():
+    reset_data = config_manager.reset_default_config(stateVars.CONFIG_FILE)
+    if reset_data is None:
+        print_term("Failed to reset config.\n")
+        return
+
+    stateVars.config.clear()
+    stateVars.config.update(reset_data)
+
+    if hasattr(stateVars, "colour_preset_names") and hasattr(stateVars, "colour_presets"):
+        default_preset = stateVars.config.get("colour_preset", "green")
+        if default_preset in stateVars.colour_presets:
+            stateVars.current_colour_index = stateVars.colour_preset_names.index(default_preset)
+            stateVars.foreground_colour = stateVars.colour_presets[default_preset][0]
+            stateVars.clockLabel.configure(fg=stateVars.foreground_colour)
+            stateVars.promptLabel.configure(fg=stateVars.foreground_colour)
+            stateVars.termEntry.configure(fg=stateVars.foreground_colour, insertbackground=stateVars.foreground_colour, highlightbackground=stateVars.foreground_colour)
+            stateVars.termText.configure(insertbackground=stateVars.foreground_colour)
+
+    stateVars.typeSpeed = stateVars.config.get("type_speed", 25)
+    stateVars.command_history = []
+    stateVars.history_index = 0
+    print_term("Config reset to defaults.\n")
 
 
 # Gamble
@@ -878,7 +908,7 @@ COMMANDS = {
     "password": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'password '\n", "password "),        
     "config": lambda: prompt_befores("Available Commands: show, reset \nCommands must start with 'config '\n", "config "),
     "config show": show_config,
-    "config reset": lambda: run_with_a_message("Config reset with defaults\n", lambda: config_manager.reset_default_config()),
+    "config reset": lambda: reset_app_config(),
     "quiz": lambda: prompt_befores("Available Commands: player, question, start, preface, keys, about \nCommands must start with 'quiz '\n", "quiz "),
     "quiz preface": preface_quiz,
     "quiz keys": lambda: print_term("Quiz Key Bindings:\n- 'y': Correct\n- 'i': Incorrect\n- 'p': Skip\n- 'q': Last Chance\n- 'n': Next\n"),
@@ -917,7 +947,7 @@ COMMANDS = {
     "speed slow": lambda: run_with_a_message("Speed set to slow (45ms)\n", lambda: set_speed(45)),
     "speed custom": lambda: prompt_custom_speed(),
     "colour": lambda: prompt_befores("Unknown command 'colour', maybe you meant 'colour change'\n", "colour change"),
-    "colour change": lambda: change_colour(),
+    "colour change": lambda: run_with_a_message("You could also add a colour after this command to set that colour. Pick from  'green', 'red', 'blue' 'turquoise', 'yellow', 'magenta' or 'gray'\n", lambda: change_colour()),
 }
 
 def execute_command(e=None):
@@ -956,12 +986,16 @@ def execute_command(e=None):
         return
 
     for cmd in (c.strip() for c in raw_cmd.split("&&") if c.strip()):
+        if cmd.startswith("colour change "):
+            chosen_colour = cmd.removeprefix("colour change ").strip()
+            apply_colour_preset(chosen_colour)
+            continue
+
         action = COMMANDS.get(cmd)
         if action:
             action()
         else:
-            print_term(f"Unknown command: '{cmd}'. Type 'help'.\n")
-            break
+            print_term(f"Unknown command: '{cmd}'. Type 'help' for a list of commands.\n")
     
 
 
