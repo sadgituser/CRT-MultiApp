@@ -35,6 +35,14 @@ waiting_for_custom_speed = False
 is_fullscreen = True
 windowed_width, windowed_height = 800, 700
 
+# Clock Variables
+clock_screen_active = False
+bigClockFrame = None
+bigClockTimeLabel = None
+bigClockDateLabel = None
+bigClockHintLabel = None
+big_clock_after_id = None
+
 # Fonts
 titleFont = None
 playerFont = None
@@ -44,6 +52,10 @@ timerFont = None
 winnerFont = None
 descFont = None
 locked_font = None
+clockFont = None
+dateFont = None
+hintFont = None
+
 # Colours
 current_colour_index = 0
 colour_preset_names = ["green", "red", "blue", "turquoise", "yellow", "magenta", "gray"]

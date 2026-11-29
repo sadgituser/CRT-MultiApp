@@ -219,14 +219,17 @@ stateVars.root.bind("<Configure>", quiz_defs.on_resize)
 stateVars.is_fullscreen = stateVars.config.get("fullscreen", True)
 stateVars.root.attributes("-fullscreen", stateVars.is_fullscreen)
 
-# lock keybind
+if not stateVars.config.get("locked", False):
+    quiz_defs.show_startup_clock_screen()
+
+# Lock keybind
 stateVars.root.bind(
     "<KeyPress-semicolon>",
     quiz_defs.lock_app,
     add="+"
 )
 
-#restore the lock screen
+# Restore the lock screen
 if stateVars.config.get("locked", False):
     quiz_defs.lock_app()
 

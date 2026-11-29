@@ -24,7 +24,7 @@ jobs:
 
       - name: Build Single-File Executable with PyInstaller
         run: |
-          pyinstaller --noconfirm --onefile --name "CRT-MultiApp-Windows" --icon="Assets/app-icon.ico" --add-data "Assets;Assets" --collect-all pygame main.py
+          pyinstaller --noconfirm --onefile --noconsole --name "CRT-MultiApp-Windows" --icon="Assets/app-icon.ico" --add-data "Assets;Assets" --collect-all pygame main.py
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
@@ -52,7 +52,7 @@ jobs:
 
       - name: Build Single-File Executable with PyInstaller
         run: |
-          pyinstaller --noconfirm --onefile --name "CRT-MultiApp-macOS" --icon="Assets/app-icon.icns" --add-data "Assets:Assets" --collect-all pygame main.py
+          pyinstaller --noconfirm --onefile --noconsole --name "CRT-MultiApp-macOS" --icon="Assets/app-icon.icns" --add-data "Assets:Assets" --collect-all pygame main.py
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
@@ -85,7 +85,7 @@ jobs:
 
       - name: Build Single-File Executable with PyInstaller
         run: |
-          pyinstaller --noconfirm --onefile --name "CRT-MultiApp-Ubuntu" --icon="Assets/app-icon.ico" --add-data "Assets:Assets" --collect-all pygame main.py
+          pyinstaller --noconfirm --onefile --noconsole --name "CRT-MultiApp-Ubuntu" --icon="Assets/app-icon.ico" --add-data "Assets:Assets" --collect-all pygame main.py
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4

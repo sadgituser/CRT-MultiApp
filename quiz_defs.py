@@ -228,6 +228,7 @@ def testLuck():
             messagebox.showinfo("You Win!", "Your gamble paid off! You get...")
             messagebox.showinfo("Your Prize!", "NOTHING! :o")
             luckPopup.destroy()
+            focus_terminal_entry()
 
     luckPopup.after(((currentRanNum * 100) + 100), finish_luck)
 
@@ -519,7 +520,7 @@ def show_terminal_from_quiz():
     stateVars.termEntry.place(x=35, y=(stateVars.rootHeight - 55), width=(stateVars.rootWidth - 50), height=30)
     stateVars.crt_canvas.itemconfigure("scanlines", state="normal")
     stateVars.crt_canvas.itemconfigure(stateVars.moving_scanline, state="normal")
-    stateVars.termEntry.focus()
+    focus_terminal_entry()
 
 def show_next_quiz_turn():
     stateVars.waiting_for_next = False
@@ -865,6 +866,115 @@ def unlock_app():
     if (not stateVars.is_paused and not stateVars.waiting_for_next and stateVars.quizQuestionLabel.winfo_manager() == "place"):
         stateVars.current_timer_id = stateVars.root.after(1000, update_quiz_timer)
 
+# Big Clock Screen on startup
+def update_big_clock_display():
+    if not stateVars.clock_screen_active or stateVars.bigClockTimeLabel is None:
+        return
+
+    now_time = time.strftime("%H:%M:%S")
+
+    def format_with_suffix(struct_time=None):
+        if struct_time is None:
+            struct_time = time.localtime()
+
+        day = struct_time.tm_mday
+
+        if 11 <= (day % 100) <= 13:
+            suffix = 'th'
+        else:
+            suffix = {1: 'st', 2: 'nd', 3: 'rd'}.get(day % 10, 'th')
+        return time.strftime(f"%A, {day}{suffix} %B %Y", struct_time)
+
+    now_date = format_with_suffix()
+
+    stateVars.bigClockTimeLabel.config(
+        text=now_time,
+        fg=stateVars.foreground_colour,
+        bg=stateVars.background_colour
+    )
+    if stateVars.bigClockDateLabel is not None:
+        stateVars.bigClockDateLabel.config(
+            text=now_date,
+            fg=stateVars.foreground_colour,
+            bg=stateVars.background_colour
+        )
+    if stateVars.bigClockHintLabel is not None:
+        stateVars.bigClockHintLabel.config(
+            fg=stateVars.foreground_colour,
+            bg=stateVars.background_colour
+        )
+
+    stateVars.big_clock_after_id = stateVars.root.after(250, update_big_clock_display)
+
+def show_startup_clock_screen():
+    if stateVars.clock_screen_active:
+        return
+
+    stateVars.clock_screen_active = True
+    hide_terminal_for_quiz()
+    stateVars.clockLabel.place_forget()
+
+    stateVars.clockFont = font.Font(family=stateVars.mainFontFamily, size=96, weight="bold")
+    stateVars.dateFont = font.Font(family=stateVars.mainFontFamily, size=22)
+    stateVars.hintFont = font.Font(family=stateVars.mainFontFamily, size=14)
+
+
+    stateVars.crt_canvas.itemconfigure("scanlines", state="normal")
+    stateVars.crt_canvas.itemconfigure(stateVars.moving_scanline, state="normal")
+
+    stateVars.bigClockTimeLabel = tk.Label(stateVars.root,
+        text="",
+        font=stateVars.clockFont,
+        bg=stateVars.background_colour,
+        fg=stateVars.foreground_colour,
+        justify="center"
+    )
+    stateVars.bigClockTimeLabel.place(relx=0.5, rely=0.45, anchor="center")
+
+    stateVars.bigClockDateLabel = tk.Label(stateVars.root,
+        text="",
+        font=stateVars.dateFont,
+        bg=stateVars.background_colour,
+        fg=stateVars.foreground_colour,
+        justify="center"
+    )
+    stateVars.bigClockDateLabel.place(relx=0.5, rely=0.58, anchor="center")
+
+    stateVars.bigClockHintLabel = tk.Label(stateVars.root,
+        text="PRESS ANY KEY TO EXIT!",
+        font=stateVars.hintFont,
+        bg=stateVars.background_colour,
+        fg=stateVars.foreground_colour,
+        justify="center"
+    )
+    stateVars.bigClockHintLabel.place(relx=0.5, rely=0.72, anchor="center")
+
+    update_big_clock_display()
+    stateVars.root.bind("<Key>", dismiss_startup_clock, add="+")
+
+def dismiss_startup_clock(event=None):
+    if not stateVars.clock_screen_active:
+        return
+
+    stateVars.clock_screen_active = False
+
+    if stateVars.big_clock_after_id is not None:
+        stateVars.root.after_cancel(stateVars.big_clock_after_id)
+        stateVars.big_clock_after_id = None
+
+    stateVars.root.unbind("<Key>")
+    
+    for widget_name in ("bigClockTimeLabel", "bigClockDateLabel", "bigClockHintLabel"):
+        widget = getattr(stateVars, widget_name, None)
+        if widget is not None:
+            widget.destroy()
+            setattr(stateVars, widget_name, None)
+
+    stateVars.titleLabel.place(x=(stateVars.rootWidth // 2), y=20, anchor="n")
+    stateVars.clockLabel.place(x=(stateVars.rootWidth - 15), y=20, anchor="ne")
+    show_terminal_from_quiz()
+    return "break"
+
 
 # Dynamic window resizing
 def redraw_scanlines(width, height):
@@ -931,6 +1041,12 @@ def toggle_window_mode():
         set_fullscreen(True)
         print_term("Switched to windowless fullscreen.\n")
 
+def focus_terminal_entry():
+    if getattr(stateVars, "is_locked", False) or getattr(stateVars, "clock_screen_active", False):
+        return
+    if stateVars.termEntry is not None and stateVars.termEntry.winfo_manager() == "place":
+        stateVars.root.after(10, stateVars.termEntry.focus_set)
+
 
 # Command Execution
 def show_config():
@@ -979,7 +1095,7 @@ def handle_password_entry(original_command, command_bits):
             print_term("Failed To Clear Password")
 
 COMMANDS = {
-    "help": lambda: print_term("Commands: quiz, syntax, rickroll, suggest, bug, luck, clock, window, flicker, beam, speed, colour change, clear, about, exit, config, cls, password \n"),
+    "help": lambda: print_term("Commands: quiz, syntax, rickroll, suggest, bug, luck, clock, window, bigclock, flicker, beam, speed, colour change, clear, about, exit, config, cls, password \n"),
     "password": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'password '\n", "password "),        
     "config": lambda: prompt_befores("Available Commands: show, reset \nCommands must start with 'config '\n", "config "),
     "config show": show_config,
@@ -1024,6 +1140,7 @@ COMMANDS = {
     "colour": lambda: prompt_befores("Unknown command 'colour', maybe you meant 'colour change'\n", "colour change"),
     "colour change": lambda: run_with_a_message("You could also add a colour after this command to set that colour. Pick from  'green', 'red', 'blue' 'turquoise', 'yellow', 'magenta' or 'gray'\n", lambda: change_colour()),
     "window": toggle_window_mode,
+    "bigclock": lambda: run_with_a_message("\n", lambda: show_startup_clock_screen()),
 }
 
 def execute_command(e=None):
