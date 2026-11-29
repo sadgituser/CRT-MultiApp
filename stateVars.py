@@ -32,6 +32,8 @@ bg_music_path = "bg_music.mp3"
 typeSpeed = 25
 versionNum = 1.8
 waiting_for_custom_speed = False
+is_fullscreen = True
+windowed_width, windowed_height = 800, 700
 
 # Fonts
 titleFont = None

@@ -40,12 +40,13 @@ pygame.mixer.init()
 stateVars.root=tk.Tk()
 stateVars.root.title("CRT-MultiApp")
 stateVars.root.geometry(f"{stateVars.rootWidth}x{stateVars.rootHeight}+100+100")
-stateVars.root.resizable(False, False)
+stateVars.root.resizable(True, True)
 stateVars.root.configure(bg=stateVars.background_colour)
 try:
     stateVars.root.iconbitmap(app_icon)
 except:
     pass
+stateVars.root.attributes("-fullscreen", True)
 
 
 # CRT Effect
@@ -210,8 +211,13 @@ except Exception as e:
 quiz_defs.apply_crt_flicker()
 quiz_defs.animate_crt_beam()
 quiz_defs.update_clock()
+quiz_defs.redraw_scanlines(stateVars.rootWidth, stateVars.rootHeight)
 
 termEntry.bind("<Return>", quiz_defs.execute_command)
+stateVars.root.bind("<Escape>", lambda e: quiz_defs.set_fullscreen(False))
+stateVars.root.bind("<Configure>", quiz_defs.on_resize)
+stateVars.is_fullscreen = stateVars.config.get("fullscreen", True)
+stateVars.root.attributes("-fullscreen", stateVars.is_fullscreen)
 
 # lock keybind
 stateVars.root.bind(

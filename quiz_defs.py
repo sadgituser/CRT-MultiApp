@@ -175,6 +175,15 @@ def reset_app_config():
     stateVars.typeSpeed = stateVars.config.get("type_speed", 25)
     stateVars.command_history = []
     stateVars.history_index = 0
+
+    default_fullscreen = stateVars.config.get("fullscreen", True)
+    stateVars.is_fullscreen = default_fullscreen
+    stateVars.root.attributes("-fullscreen", default_fullscreen)
+    if not default_fullscreen:
+        w = getattr(stateVars, "windowed_width", 800)
+        h = getattr(stateVars, "windowed_height", 700)
+        stateVars.root.geometry(f"{w}x{h}")
+
     print_term("Config reset to defaults.\n")
 
 
@@ -186,8 +195,8 @@ def testLuck():
     luckPopup.resizable(False, False)
     luckPopup.configure(bg=stateVars.background_colour)
     try:
-        luckPopup.iconbitmap(stateVars.app_icon)
-    except:
+        luckPopup.iconbitmap(resource_path(stateVars.app_icon))
+    except Exception:
         pass
 
     currentLuck = "FAIL!"
@@ -857,6 +866,72 @@ def unlock_app():
         stateVars.current_timer_id = stateVars.root.after(1000, update_quiz_timer)
 
 
+# Dynamic window resizing
+def redraw_scanlines(width, height):
+    if stateVars.crt_canvas is None:
+        return
+    stateVars.crt_canvas.delete("scanlines")
+    for y in range(0, height, 3):
+        stateVars.crt_canvas.create_line(
+            0, y, width, y,
+            fill="#001100",
+            stipple="gray50",
+            tags="scanlines"
+        )
+
+def on_resize(event):
+    if event.widget is not stateVars.root:
+        return
+
+    new_w, new_h = event.width, event.height
+    if new_w <= 1 or new_h <= 1:
+        return
+
+    stateVars.rootWidth = new_w
+    stateVars.rootHeight = new_h
+
+    if stateVars.crt_canvas is not None:
+        stateVars.crt_canvas.config(width=new_w, height=new_h)
+        redraw_scanlines(new_w, new_h)
+
+    if stateVars.titleLabel is not None:
+        stateVars.titleLabel.config(wraplength=max(100, new_w - 25))
+        stateVars.titleLabel.place(x=(new_w // 2), y=20, anchor="n")
+
+    if stateVars.clockLabel is not None and stateVars.clockLabel.winfo_manager() == "place":
+        stateVars.clockLabel.place(x=(new_w - 15), y=20, anchor="ne")
+
+    if stateVars.promptLabel is not None and stateVars.termText.winfo_manager() == "place":
+        stateVars.promptLabel.place(x=15, y=(new_h - 55))
+
+    if stateVars.termText is not None and stateVars.termText.winfo_manager() == "place":
+        stateVars.termText.place(x=15, y=130, width=max(100, new_w - 30), height=max(100, new_h - 200))
+
+    if stateVars.termEntry is not None and stateVars.termEntry.winfo_manager() == "place":
+        stateVars.termEntry.place(x=35, y=new_h - 55, width=max(100, new_w - 50), height=30)
+
+def set_fullscreen(fullscreen: bool):
+    stateVars.is_fullscreen = fullscreen
+    stateVars.root.attributes("-fullscreen", fullscreen)
+    config_manager.update_config(stateVars.config, fullscreen=fullscreen)
+
+    if not fullscreen:
+        w = getattr(stateVars, "windowed_width", 800)
+        h = getattr(stateVars, "windowed_height", 700)
+        stateVars.root.geometry(f"{w}x{h}")
+
+def toggle_window_mode():
+    if stateVars.is_fullscreen:
+        set_fullscreen(False)
+        print_term("Switched to windowed mode!\n")
+    else:
+        if stateVars.root.state() == "normal":
+            stateVars.windowed_width = stateVars.root.winfo_width()
+            stateVars.windowed_height = stateVars.root.winfo_height()
+        set_fullscreen(True)
+        print_term("Switched to windowless fullscreen.\n")
+
+
 # Command Execution
 def show_config():
     config_text = ["Config: "]
@@ -904,7 +979,7 @@ def handle_password_entry(original_command, command_bits):
             print_term("Failed To Clear Password")
 
 COMMANDS = {
-    "help": lambda: print_term("Commands: quiz, syntax, rickroll, suggest, bug, luck, clock, flicker, beam, speed, colour change, clear, about, exit, config, cls, password \n"),
+    "help": lambda: print_term("Commands: quiz, syntax, rickroll, suggest, bug, luck, clock, window, flicker, beam, speed, colour change, clear, about, exit, config, cls, password \n"),
     "password": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'password '\n", "password "),        
     "config": lambda: prompt_befores("Available Commands: show, reset \nCommands must start with 'config '\n", "config "),
     "config show": show_config,
@@ -948,6 +1023,7 @@ COMMANDS = {
     "speed custom": lambda: prompt_custom_speed(),
     "colour": lambda: prompt_befores("Unknown command 'colour', maybe you meant 'colour change'\n", "colour change"),
     "colour change": lambda: run_with_a_message("You could also add a colour after this command to set that colour. Pick from  'green', 'red', 'blue' 'turquoise', 'yellow', 'magenta' or 'gray'\n", lambda: change_colour()),
+    "window": toggle_window_mode,
 }
 
 def execute_command(e=None):

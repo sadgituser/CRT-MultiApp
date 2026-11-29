@@ -34,6 +34,7 @@ DEFAULT_CONFIG = {
     "ai_provider": "openai",
     "password": "",
     "locked": False,
+    "fullscreen": True,
     "colour_preset": "green",
     "type_speed": 25,
     "command_history_1": "",
