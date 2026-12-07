@@ -34,6 +34,10 @@ versionNum = 1.8
 waiting_for_custom_speed = False
 is_fullscreen = True
 windowed_width, windowed_height = 800, 700
+flicker_enabled = True
+beam_enabled = True
+flicker_process = None
+beam_process = None
 
 # Clock Variables
 clock_screen_active = False
@@ -115,7 +119,7 @@ history_index = 0
 current_input = ""
 
 
-# This file cannot be run, it is a Python (.py) file with all of the variables that assists main.py working in CRT-MultiApp.
+# This file cannot be ran, it is a Python (.py) file with all of the variables that assists main.py working in CRT-MultiApp.
 # This is not a module on PyPI (Python Package Index) eitherm it is only a module that contains the variables necessary for the main function of CRT-MultiApp's main.py file to work.
 # If you have stumbled across this file somehow and it is not in the same directory as main.py for CRT-MultiApp, then go to:
 # https://github.com/sadgituser/CRT-MultiApp

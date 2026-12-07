@@ -37,6 +37,8 @@ DEFAULT_CONFIG = {
     "fullscreen": True,
     "colour_preset": "green",
     "type_speed": 25,
+    "flicker_enabled": True,
+    "beam_enabled": True,
     "command_history_1": "",
     "command_history_2": "",
     "command_history_3": "",
@@ -180,3 +182,8 @@ def load_command_history(config):
 
     ]
 
+# This file cannot be ran, it is a Python (.py) file with all of the variables that assists main.py working in CRT-MultiApp.
+# This is not a module on PyPI (Python Package Index) eitherm it is only a module that contains the variables necessary for the main function of CRT-MultiApp's main.py file to work.
+# If you have stumbled across this file somehow and it is not in the same directory as main.py for CRT-MultiApp, then go to:
+# https://github.com/sadgituser/CRT-MultiApp
+# and download the executable from the releases page

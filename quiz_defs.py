@@ -80,11 +80,15 @@ def history_down(event=None):
 
 # CRT
 def animate_crt_beam():
+    if not stateVars.beam_enabled:
+        stateVars.beam_enabled = None
+        return
+
     stateVars.scanline_y += 3
     if stateVars.scanline_y > stateVars.rootHeight:
         stateVars.scanline_y = 0
     stateVars.crt_canvas.coords(stateVars.moving_scanline, 0, stateVars.scanline_y, stateVars.rootWidth, stateVars.scanline_y)
-    stateVars.root.after(20, animate_crt_beam)
+    stateVars.beam_process = stateVars.root.after(20, animate_crt_beam)
 
 def update_clock():
     current_time = time.strftime("%H:%M:%S")
@@ -95,14 +99,19 @@ def update_clock():
 flicker = None
 
 def apply_crt_flicker():
-    global flicker
+    if not stateVars.flicker_enabled:
+        stateVars.flicker_process = None
+        return
+    
     preset_name = stateVars.colour_preset_names[stateVars.current_colour_index]
     glow_colours = stateVars.colour_presets[preset_name]
     chosen_colour = random.choice(glow_colours)
     stateVars.titleLabel.configure(fg=chosen_colour)
     stateVars.termText.configure(fg=chosen_colour)
     stateVars.termEntry.configure(fg=chosen_colour)
-    flicker = stateVars.root.after(random.randint(10, 100), apply_crt_flicker)
+
+    stateVars.flicker_process = stateVars.root.after(random.randint(60, 180), apply_crt_flicker)
+
 
 def stop_crt_flicker():
     global flicker
@@ -175,6 +184,8 @@ def reset_app_config():
     stateVars.typeSpeed = stateVars.config.get("type_speed", 25)
     stateVars.command_history = []
     stateVars.history_index = 0
+    stateVars.flicker_enabled = stateVars.config.get("flicker_enabled", True)
+    stateVars.beam_enabled = stateVars.config.get("beam_enabled", True)
 
     default_fullscreen = stateVars.config.get("fullscreen", True)
     stateVars.is_fullscreen = default_fullscreen
@@ -185,6 +196,34 @@ def reset_app_config():
         stateVars.root.geometry(f"{w}x{h}")
 
     print_term("Config reset to defaults.\n")
+
+def set_flicker(enabled):
+    stateVars.flicker_enabled = bool(enabled)
+    config_manager.update_config(stateVars.config, flicker_enabled=stateVars.flicker_enabled)
+
+    if stateVars.flicker_enabled:
+        if stateVars.flicker_process is None:
+            apply_crt_flicker()
+    else:
+        if stateVars.flicker_process is not None:
+            stateVars.root.after_cancel(stateVars.flicker_process)
+            stateVars.flicker_process = None
+        stateVars.titleLabel.configure(fg=stateVars.foreground_colour)
+        stateVars.termText.configure(fg=stateVars.foreground_colour)
+        stateVars.termEntry.configure(fg=stateVars.foreground_colour)
+
+def set_beam(enabled):
+    stateVars.beam_enabled = bool(enabled)
+    config_manager.update_config(stateVars.config, beam_enabled=stateVars.beam_enabled)
+    stateVars.crt_canvas.itemconfigure(stateVars.moving_scanline, state=("normal" if stateVars.beam_enabled else "hidden"))
+
+    if stateVars.beam_enabled:
+        if getattr(stateVars, "beam_process", None) is None:
+            animate_crt_beam()
+    else:
+        if getattr(stateVars, "beam_process", None) is not None:
+            stateVars.root.after_cancel(stateVars.beam_process)
+            stateVars.beam_process = None
 
 
 # Gamble
@@ -519,7 +558,7 @@ def show_terminal_from_quiz():
     stateVars.promptLabel.place(x=15, y=(stateVars.rootHeight - 55))
     stateVars.termEntry.place(x=35, y=(stateVars.rootHeight - 55), width=(stateVars.rootWidth - 50), height=30)
     stateVars.crt_canvas.itemconfigure("scanlines", state="normal")
-    stateVars.crt_canvas.itemconfigure(stateVars.moving_scanline, state="normal")
+    stateVars.crt_canvas.itemconfigure(stateVars.moving_scanline, state=("normal" if stateVars.beam_enabled else "hidden"))
     focus_terminal_entry()
 
 def show_next_quiz_turn():
@@ -920,7 +959,7 @@ def show_startup_clock_screen():
 
 
     stateVars.crt_canvas.itemconfigure("scanlines", state="normal")
-    stateVars.crt_canvas.itemconfigure(stateVars.moving_scanline, state="normal")
+    stateVars.crt_canvas.itemconfigure(stateVars.moving_scanline, state=("normal" if stateVars.beam_enabled else "hidden"))
 
     stateVars.bigClockTimeLabel = tk.Label(stateVars.root,
         text="",
@@ -1127,11 +1166,11 @@ COMMANDS = {
     "clock show": lambda: run_with_a_message("Showing clock\n", lambda: stateVars.clockLabel.place(x=(stateVars.rootWidth - 15), y=20, anchor="ne")), 
     "clock hide": lambda: run_with_a_message("Hiding clock\n", lambda: stateVars.clockLabel.place_forget()),
     "flicker": lambda: prompt_befores("Available commands: start, stop\n", "flicker "),
-    "flicker start": lambda: run_with_a_message("Flickering started\n", lambda: apply_crt_flicker()), 
-    "flicker stop": lambda: run_with_a_message("Flickering stopped\n", lambda: stop_crt_flicker()),
+    "flicker start": lambda: run_with_a_message("Flickering started\n", lambda: set_flicker(True)), 
+    "flicker stop": lambda: run_with_a_message("Flickering stopped\n", lambda: set_flicker(False)),
     "beam": lambda: prompt_befores("Available commands: start, stop\n", "beam "),
-    "beam start": lambda: run_with_a_message("Beaming\n", lambda: stateVars.crt_canvas.itemconfigure(stateVars.moving_scanline, state="normal")), 
-    "beam stop": lambda: run_with_a_message("Beam stopped\n", lambda: stateVars.crt_canvas.itemconfigure(stateVars.moving_scanline, state="hidden")),
+    "beam start": lambda: run_with_a_message("Beaming\n", lambda: set_beam(True)), 
+    "beam stop": lambda: run_with_a_message("Beam stopped\n", lambda: set_beam(False)),
     "speed": lambda: prompt_befores("Available commands: fast, default, slow, custom\n", "speed "),
     "speed fast": lambda: run_with_a_message("Speed set to fast (10ms)\n", lambda: set_speed(10)), 
     "speed default": lambda: run_with_a_message("Speed set to default (25ms)\n", lambda: set_speed(25)),
@@ -1192,7 +1231,7 @@ def execute_command(e=None):
     
 
 
-# This file cannot be run, it is a Python (.py) file with all of the functions that assists main.py working in CRT-MultiApp.
+# This file cannot be ran, it is a Python (.py) file with all of the functions that assists main.py working in CRT-MultiApp.
 # This is not a module on PyPI (Python Package Index) eitherm it is only a module that contains the definitions necessary for the main function of CRT-MultiApp's main.py file to work.
 # If you have stumbled across this file somehow and it is not in the same directory as main.py for CRT-MultiApp, then go to:
 # https://github.com/sadgituser/CRT-MultiApp

@@ -218,6 +218,15 @@ stateVars.root.bind("<Escape>", lambda e: quiz_defs.set_fullscreen(False))
 stateVars.root.bind("<Configure>", quiz_defs.on_resize)
 stateVars.is_fullscreen = stateVars.config.get("fullscreen", True)
 stateVars.root.attributes("-fullscreen", stateVars.is_fullscreen)
+stateVars.flicker_enabled = stateVars.config.get("flicker_enabled", True)
+stateVars.beam_enabled = stateVars.config.get("beam_enabled", True)
+
+quiz_defs.set_beam(stateVars.beam_enabled)
+if stateVars.flicker_enabled:
+    quiz_defs.apply_crt_flicker()
+quiz_defs.update_clock()
+quiz_defs.redraw_scanlines(stateVars.rootWidth, stateVars.rootHeight)
+
 
 if not stateVars.config.get("locked", False):
     quiz_defs.show_startup_clock_screen()
