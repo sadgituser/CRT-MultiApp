@@ -39,7 +39,7 @@ pygame.mixer.init()
 # Initialise main window
 stateVars.root=tk.Tk()
 stateVars.root.title("CRT-MultiApp")
-stateVars.root.geometry(f"{stateVars.rootWidth}x{stateVars.rootHeight}+100+100")
+stateVars.root.geometry(f"{stateVars.rootWidth}x{stateVars.rootHeight}+50+50")
 stateVars.root.resizable(True, True)
 stateVars.root.configure(bg=stateVars.background_colour)
 try:
@@ -218,6 +218,8 @@ stateVars.root.bind("<Escape>", lambda e: quiz_defs.set_fullscreen(False))
 stateVars.root.bind("<Configure>", quiz_defs.on_resize)
 stateVars.is_fullscreen = stateVars.config.get("fullscreen", True)
 stateVars.root.attributes("-fullscreen", stateVars.is_fullscreen)
+stateVars.font_scale = stateVars.config.get("font_scale", 1.0)
+quiz_defs.apply_font_scale()
 stateVars.flicker_enabled = stateVars.config.get("flicker_enabled", True)
 stateVars.beam_enabled = stateVars.config.get("beam_enabled", True)
 

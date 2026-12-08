@@ -184,16 +184,15 @@ def reset_app_config():
     stateVars.typeSpeed = stateVars.config.get("type_speed", 25)
     stateVars.command_history = []
     stateVars.history_index = 0
-    stateVars.flicker_enabled = stateVars.config.get("flicker_enabled", True)
-    stateVars.beam_enabled = stateVars.config.get("beam_enabled", True)
+    set_flicker(stateVars.config.get("flicker_enabled", True))
+    set_beam(stateVars.config.get("beam_enabled", True))
 
     default_fullscreen = stateVars.config.get("fullscreen", True)
     stateVars.is_fullscreen = default_fullscreen
     stateVars.root.attributes("-fullscreen", default_fullscreen)
-    if not default_fullscreen:
-        w = getattr(stateVars, "windowed_width", 800)
-        h = getattr(stateVars, "windowed_height", 700)
-        stateVars.root.geometry(f"{w}x{h}")
+
+    stateVars.font_scale = stateVars.config.get("font_scale", 1.0)
+    apply_font_scale()
 
     print_term("Config reset to defaults.\n")
 
@@ -225,6 +224,29 @@ def set_beam(enabled):
             stateVars.root.after_cancel(stateVars.beam_process)
             stateVars.beam_process = None
 
+def apply_font_scale():
+    for font_attr, base_size in stateVars.BASE_FONT_SIZES.items():
+        font_object = getattr(stateVars, font_attr, None)
+        if font_object is not None:
+            new_size = max(1, round(base_size * stateVars.font_scale))
+            font_object.configure(size=new_size)
+
+    new_w = round(stateVars.BASE_ROOT_WIDTH * stateVars.font_scale)
+    new_h = round(stateVars.BASE_ROOT_HEIGHT * stateVars.font_scale)
+
+    stateVars.windowed_width = new_w
+    stateVars.windowed_height = new_h
+
+    if not getattr(stateVars, "is_fullscreen", False) and stateVars.root is not None:
+        stateVars.rootWidth = new_w
+        stateVars.rootHeight = new_h
+        stateVars.root.geometry(f"{new_w}x{new_h}")
+
+def scale_fonts(scale):
+    new_scale = round(max(0.4, min(3.0, stateVars.font_scale * scale)), 2)
+    stateVars.font_scale = float(new_scale)
+    config_manager.update_config(stateVars.config, font_scale=stateVars.font_scale)
+    apply_font_scale()
 
 # Gamble
 def testLuck():
@@ -956,7 +978,7 @@ def show_startup_clock_screen():
     stateVars.clockFont = font.Font(family=stateVars.mainFontFamily, size=96, weight="bold")
     stateVars.dateFont = font.Font(family=stateVars.mainFontFamily, size=22)
     stateVars.hintFont = font.Font(family=stateVars.mainFontFamily, size=14)
-
+    apply_font_scale()
 
     stateVars.crt_canvas.itemconfigure("scanlines", state="normal")
     stateVars.crt_canvas.itemconfigure(stateVars.moving_scanline, state=("normal" if stateVars.beam_enabled else "hidden"))
@@ -1054,7 +1076,7 @@ def on_resize(event):
         stateVars.promptLabel.place(x=15, y=(new_h - 55))
 
     if stateVars.termText is not None and stateVars.termText.winfo_manager() == "place":
-        stateVars.termText.place(x=15, y=130, width=max(100, new_w - 30), height=max(100, new_h - 200))
+        stateVars.termText.place(x=15, y=80, width=max(100, new_w - 30), height=max(100, new_h - 150))
 
     if stateVars.termEntry is not None and stateVars.termEntry.winfo_manager() == "place":
         stateVars.termEntry.place(x=35, y=new_h - 55, width=max(100, new_w - 50), height=30)
@@ -1180,6 +1202,9 @@ COMMANDS = {
     "colour change": lambda: run_with_a_message("You could also add a colour after this command to set that colour. Pick from  'green', 'red', 'blue' 'turquoise', 'yellow', 'magenta' or 'gray'\n", lambda: change_colour()),
     "window": toggle_window_mode,
     "bigclock": lambda: run_with_a_message("\n", lambda: show_startup_clock_screen()),
+    "font": lambda: prompt_befores("Available commands: bigger, smaller\n", "font "),
+    "font bigger": lambda: run_with_a_message("Scaling up by 10%\n", lambda: scale_fonts(1.1)),
+    "font smaller": lambda: run_with_a_message("Scaling down by 10%\n", lambda: scale_fonts(0.9))
 }
 
 def execute_command(e=None):

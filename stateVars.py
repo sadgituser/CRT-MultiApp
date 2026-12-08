@@ -24,6 +24,7 @@ quizQuitButton = None
 
 # 'root' window variables
 rootWidth, rootHeight = 800, 700
+BASE_ROOT_WIDTH, BASE_ROOT_HEIGHT = 800, 700
 background_colour, foreground_colour = "#000000", "#00FF00"
 active_background_colour, active_foreground_colour = "#00CC00", "#000000"
 mainFontFamily = "Consolas"
@@ -38,6 +39,7 @@ flicker_enabled = True
 beam_enabled = True
 flicker_process = None
 beam_process = None
+font_scale = 1.0
 
 # Clock Variables
 clock_screen_active = False
@@ -59,6 +61,20 @@ locked_font = None
 clockFont = None
 dateFont = None
 hintFont = None
+BASE_FONT_SIZES = {
+    "titleFont": 28,
+    "descFont": 14,
+    "buttonFont": 17,
+    "playerFont": 48,
+    "questionFont": 24,
+    "timerFont": 18,
+    "statusFont": 17,
+    "winnerFont": 48,
+    "locked_font": 12,
+    "clockFont": 96,
+    "dateFont": 22,
+    "hintFont": 14
+}
 
 # Colours
 current_colour_index = 0
