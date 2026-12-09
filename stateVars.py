@@ -29,6 +29,7 @@ background_colour, foreground_colour = "#000000", "#00FF00"
 active_background_colour, active_foreground_colour = "#00CC00", "#000000"
 mainFontFamily = "Consolas"
 app_icon = "app-icon.ico"
+bean_icon = "bean.png"
 bg_music_path = "bg_music.mp3"
 typeSpeed = 25
 versionNum = 1.8

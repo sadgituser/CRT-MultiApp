@@ -64,7 +64,7 @@ If you want to change this code, then make sure that you update stateVars.py (wh
 
 <p align="center">
 
-[Hackclub Assets](https://hackclub.com/brand) & [Music Assets](https://pixabay.com/sound-effects/technology-noisy-computer-hum-34737/) & Terra Fox was snipped and edited from the [Terra](terra.hackclub.com) website! Check it out along with other [HC](https://hackclub.com) projects!
+[Hackclub Assets](https://hackclub.com/brand) & [Music Assets](https://pixabay.com/sound-effects/technology-noisy-computer-hum-34737/) & [BEAN ASSET](https://www.grubstreet.com/2020/04/adam-platt-on-beans.html) & Terra Fox was snipped and edited from the [Terra](terra.hackclub.com) website! Check it out along with other [HC](https://hackclub.com) projects!
 
 Made for the [Hackclub Terra](https://terra.hackclub.com) project (originally) for [Hackclub](https://hackclub.com).
 The project had started out on Terra, but is now on _[Phantom](https://phantom.hackclub.com)_

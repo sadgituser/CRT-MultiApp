@@ -4,6 +4,7 @@ import webbrowser
 import random
 import time
 import os
+from PIL import Image, ImageTk
 import stateVars
 import config_manager
 
@@ -268,12 +269,40 @@ def randomise_settings():
     randomFontScale = round(random.uniform(0.5, 1.5), 5)
     scale_fonts(randomFontScale)
 
+def run_kill_command():
+    reset_app_config()
+    apply_colour_preset("red")
+    stateVars.root.destroy()
+
+def bean():
+    beanPopup = tk.Toplevel(stateVars.root)
+    beanPopup.title("TEST YOUR LUCK...")
+    beanPopup.geometry("300x300+75+75")
+    beanPopup.resizable(False, False)
+    beanPopup.overrideredirect(True)
+    try:
+        beanPopup.iconbitmap(resource_path(stateVars.app_icon))
+    except Exception:
+        pass
+    
+    beanImage = resource_path(stateVars.bean_icon)
+    img = Image.open(beanImage)
+    img = img.resize((300, 300), Image.LANCZOS)
+    photo = ImageTk.PhotoImage(img)
+
+    label = tk.Label
+    label.image = photo
+    label.pack(fill="both", expand=True)
+
+    beanPopup.bind("<Escape>", lambda e: beanPopup.destroy())
+    beanPopup.bind("q", lambda e: beanPopup.destroy())
+
 
 # Gamble
 def testLuck():
     luckPopup = tk.Toplevel(stateVars.root)
     luckPopup.title("TEST YOUR LUCK...")
-    luckPopup.geometry("300x300+175+175")
+    luckPopup.geometry("300x300+55+55")
     luckPopup.resizable(False, False)
     luckPopup.configure(bg=stateVars.background_colour)
     try:
@@ -1177,7 +1206,7 @@ def handle_password_entry(original_command, command_bits):
             print_term("Failed To Clear Password")
 
 COMMANDS = {
-    "help": lambda: print_term("Commands: quiz, syntax, rickroll, randomise, suggest, bug, luck, clock, window, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, config, cls, password \n"),
+    "help": lambda: print_term("Commands: quiz, syntax, rickroll, bean, randomise, suggest, bug, luck, clock, window, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, kill, config, cls, password \n"),
     "password": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'password '\n", "password "),        
     "config": lambda: prompt_befores("Available Commands: show, reset \nCommands must start with 'config '\n", "config "),
     "config show": show_config,
@@ -1204,6 +1233,8 @@ COMMANDS = {
     "cls": clear_term,
     "about": lambda: run_with_a_message("CRT-MultiApp!\n", lambda: openMePages()),
     "exit": lambda: stateVars.root.destroy(),
+    "kill": lambda: run_kill_command(),
+    "bean": lambda: bean(),
     # Customisation
     "clock": lambda: prompt_befores("Available commands: show, hide\n", "clock "),
     "clock show": lambda: run_with_a_message("Showing clock\n", lambda: stateVars.clockLabel.place(x=(stateVars.rootWidth - 15), y=20, anchor="ne")), 
