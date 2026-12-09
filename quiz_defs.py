@@ -1156,7 +1156,7 @@ def handle_password_entry(original_command, command_bits):
             print_term("Failed To Clear Password")
 
 COMMANDS = {
-    "help": lambda: print_term("Commands: quiz, syntax, rickroll, suggest, bug, luck, clock, window, bigclock, flicker, beam, speed, colour change, clear, about, exit, config, cls, password \n"),
+    "help": lambda: print_term("Commands: quiz, syntax, rickroll, suggest, bug, luck, clock, window, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, config, cls, password \n"),
     "password": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'password '\n", "password "),        
     "config": lambda: prompt_befores("Available Commands: show, reset \nCommands must start with 'config '\n", "config "),
     "config show": show_config,
