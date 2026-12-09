@@ -97,6 +97,8 @@ def update_clock():
     stateVars.root.after(500, update_clock)
 
 
+# Other
+
 flicker = None
 
 def apply_crt_flicker():
@@ -123,10 +125,10 @@ def stop_crt_flicker():
     stateVars.termText.configure(fg=stateVars.foreground_colour)
     stateVars.termEntry.configure(fg=stateVars.foreground_colour)
 
+
 def apply_colour_preset(preset_name):
     if preset_name not in stateVars.colour_presets:
         print_term(f"Unknown colour '{preset_name}'. Available {', '.join(stateVars.colour_preset_names)}\n")
-        return
 
     stateVars.current_colour_index = stateVars.colour_preset_names.index(preset_name)
     stateVars.foreground_colour = stateVars.colour_presets[preset_name][0]
@@ -1206,7 +1208,7 @@ def handle_password_entry(original_command, command_bits):
             print_term("Failed To Clear Password")
 
 COMMANDS = {
-    "help": lambda: print_term("Commands: quiz, syntax, rickroll, bean, randomise, suggest, bug, luck, clock, window, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, kill, config, cls, password \n"),
+    "help": lambda: print_term("Commands: quiz, syntax, rickroll, bean, randomise, suggest, bug, luck, clock, window, fullscreen, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, kill, config, cls, password \n"),
     "password": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'password '\n", "password "),        
     "config": lambda: prompt_befores("Available Commands: show, reset \nCommands must start with 'config '\n", "config "),
     "config show": show_config,
@@ -1253,6 +1255,7 @@ COMMANDS = {
     "colour": lambda: prompt_befores("Unknown command 'colour', maybe you meant 'colour change'\n", "colour change"),
     "colour change": lambda: run_with_a_message("You could also add a colour after this command to set that colour. Pick from  'green', 'red', 'blue' 'turquoise', 'yellow', 'magenta' or 'gray'\n", lambda: change_colour()),
     "window": toggle_window_mode,
+    "fullscreen": toggle_window_mode,
     "bigclock": lambda: run_with_a_message("\n", lambda: show_startup_clock_screen()),
     "font": lambda: prompt_befores("Available commands: bigger, smaller\n", "font "),
     "font bigger": lambda: run_with_a_message("Scaling up by 10%\n", lambda: scale_fonts(1.1)),
