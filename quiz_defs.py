@@ -248,6 +248,27 @@ def scale_fonts(scale):
     config_manager.update_config(stateVars.config, font_scale=stateVars.font_scale)
     apply_font_scale()
 
+def randomise_settings():
+    randomColourPreset = random.choice(stateVars.colour_preset_names)
+    apply_colour_preset(str(randomColourPreset))
+    config_manager.update_config(stateVars.config, colour_preset=randomColourPreset)
+    
+    randomTypeSpeed = random.randint(1, 500)
+    set_speed(randomTypeSpeed)
+
+    randomFlicker = random.randint(0, 1)
+    randomBeam = random.randint(0, 1)
+    set_flicker((True if randomFlicker == 1 else False))
+    set_beam((True if randomBeam == 1 else False))
+
+    randomWindow = random.randint(0, 1)
+    if randomWindow == 0:
+        toggle_window_mode()
+    
+    randomFontScale = round(random.uniform(0.5, 1.5), 5)
+    scale_fonts(randomFontScale)
+
+
 # Gamble
 def testLuck():
     luckPopup = tk.Toplevel(stateVars.root)
@@ -1156,7 +1177,7 @@ def handle_password_entry(original_command, command_bits):
             print_term("Failed To Clear Password")
 
 COMMANDS = {
-    "help": lambda: print_term("Commands: quiz, syntax, rickroll, suggest, bug, luck, clock, window, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, config, cls, password \n"),
+    "help": lambda: print_term("Commands: quiz, syntax, rickroll, randomise, suggest, bug, luck, clock, window, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, config, cls, password \n"),
     "password": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'password '\n", "password "),        
     "config": lambda: prompt_befores("Available Commands: show, reset \nCommands must start with 'config '\n", "config "),
     "config show": show_config,
@@ -1204,7 +1225,8 @@ COMMANDS = {
     "bigclock": lambda: run_with_a_message("\n", lambda: show_startup_clock_screen()),
     "font": lambda: prompt_befores("Available commands: bigger, smaller\n", "font "),
     "font bigger": lambda: run_with_a_message("Scaling up by 10%\n", lambda: scale_fonts(1.1)),
-    "font smaller": lambda: run_with_a_message("Scaling down by 10%\n", lambda: scale_fonts(0.9))
+    "font smaller": lambda: run_with_a_message("Scaling down by 10%\n", lambda: scale_fonts(0.9)),
+    "randomise": lambda: run_with_a_message("Randomised settings!\n", lambda: randomise_settings()),
 }
 
 def execute_command(e=None):
