@@ -129,7 +129,6 @@ lock_was_paused = False
 lock_was_waiting = False
 lock_previous_key_binding = None 
 
-
 # Command history
 command_history = []
 history_index = 0

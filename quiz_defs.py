@@ -279,21 +279,23 @@ def run_kill_command():
 def bean():
     beanPopup = tk.Toplevel(stateVars.root)
     beanPopup.title("TEST YOUR LUCK...")
-    beanPopup.geometry("300x300+75+75")
+    beanPopup.geometry("400x300+25+25")
     beanPopup.resizable(False, False)
     beanPopup.overrideredirect(True)
+    beanPopup.focus_set()
     try:
         beanPopup.iconbitmap(resource_path(stateVars.app_icon))
     except Exception:
         pass
-    
+
     beanImage = resource_path(stateVars.bean_icon)
     img = Image.open(beanImage)
-    img = img.resize((300, 300), Image.LANCZOS)
+    img = img.resize((400, 300), Image.LANCZOS)
     photo = ImageTk.PhotoImage(img)
 
-    label = tk.Label
+    label = tk.Label(beanPopup, image=photo, bg=stateVars.background_colour)
     label.image = photo
+    beanPopup.photo = photo
     label.pack(fill="both", expand=True)
 
     beanPopup.bind("<Escape>", lambda e: beanPopup.destroy())
@@ -1236,7 +1238,7 @@ COMMANDS = {
     "about": lambda: run_with_a_message("CRT-MultiApp!\n", lambda: openMePages()),
     "exit": lambda: stateVars.root.destroy(),
     "kill": lambda: run_kill_command(),
-    "bean": lambda: bean(),
+    "bean": lambda: run_with_a_message("BEAN!!!!\n", lambda: bean()),
     # Customisation
     "clock": lambda: prompt_befores("Available commands: show, hide\n", "clock "),
     "clock show": lambda: run_with_a_message("Showing clock\n", lambda: stateVars.clockLabel.place(x=(stateVars.rootWidth - 15), y=20, anchor="ne")), 
