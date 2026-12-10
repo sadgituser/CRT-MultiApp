@@ -41,6 +41,7 @@ beam_enabled = True
 flicker_process = None
 beam_process = None
 font_scale = 1.0
+secrets_enabled = False
 
 # Clock Variables
 clock_screen_active = False

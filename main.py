@@ -229,6 +229,7 @@ if stateVars.flicker_enabled:
     quiz_defs.apply_crt_flicker()
 quiz_defs.update_clock()
 quiz_defs.redraw_scanlines(stateVars.rootWidth, stateVars.rootHeight)
+quiz_defs.randomScares()
 
 
 if not stateVars.config.get("locked", False):

@@ -185,6 +185,7 @@ def reset_app_config():
     stateVars.typeSpeed = stateVars.config.get("type_speed", 25)
     stateVars.command_history = []
     stateVars.history_index = 0
+    stateVars.secrets_enabled = False
     set_flicker(stateVars.config.get("flicker_enabled", True))
     set_beam(stateVars.config.get("beam_enabled", True))
 
@@ -299,7 +300,26 @@ def bean():
     beanPopup.bind("<Escape>", lambda e: beanPopup.destroy())
     beanPopup.bind("q", lambda e: beanPopup.destroy())
 
+def fakeAccess():
+    nameList = ["NASA", "OpenAI", "Google", "Anthropic", "Deepseek", "Amazon", "Apple", "Microsoft", "Coca-Cola", "Samsung", "Tesla", "China (wow...)"]
+    nameNum = random.randint(0, len(nameList))
+    print_term(f"Breaching access to {nameList[nameNum]} now!\nAccessing server...\nBreaching...\nBypassing firewall...\nAccess Denied...\nInvalid credentials...")
 
+def randomScares():
+    if not stateVars.is_printing or stateVars.clock_screen_active:
+        stateVars.root.after(60000, random.randint(60001, 300000))
+        scareList = ["WARNING\nUNAUTHORSED LOGIN ATTEMPT! TRY AGAIN", "Boo! Gotya...", "*suspenseful music*", "The Ghost of CRT Past is haunting youuuuu", "RESTARING (jk)", "UNINSTALLING (jk)", "BREACHING DB"]
+        scareNum = random.randint(0, len(scareList))
+        print_term(f"\n{scareList[scareNum]}\n")
+
+def toggle_secrets():
+    if stateVars.secret_enabled == False:
+        stateVars.secret_enabled = True
+    else:
+        stateVars.secrets_enabled = False
+    
+    config_manager.update_config(stateVars.config, secrets=stateVars.secrets_enabled)
+    print_term(f"Secrets are {"ON" if stateVars.secrets_enabled == True else "OFF"}!")
 
 
 
@@ -1211,7 +1231,7 @@ def handle_password_entry(original_command, command_bits):
             print_term("Failed To Clear Password")
 
 COMMANDS = {
-    "help": lambda: print_term("Commands: quiz, syntax, rickroll, bean, randomise, suggest, bug, luck, clock, window, fullscreen, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, kill, config, cls, password \n"),
+    "help": lambda: print_term("Commands: quiz, syntax, rickroll, bean, security, secrets, randomise, suggest, bug, luck, clock, window, fullscreen, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, kill, config, cls, password \n"),
     "password": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'password '\n", "password "),        
     "config": lambda: prompt_befores("Available Commands: show, reset \nCommands must start with 'config '\n", "config "),
     "config show": show_config,
@@ -1239,7 +1259,10 @@ COMMANDS = {
     "about": lambda: run_with_a_message("CRT-MultiApp!\n", lambda: openMePages()),
     "exit": lambda: stateVars.root.destroy(),
     "kill": lambda: run_kill_command(),
+    # Fun
     "bean": lambda: run_with_a_message("BEAN!!!!\n", lambda: bean()),
+    "security": lambda: run_with_a_message("", lambda: fakeAccess()),
+    "secrets": lambda: run_with_a_message("Secrets mode toggled\n", lambda: toggle_secrets()),
     # Customisation
     "clock": lambda: prompt_befores("Available commands: show, hide\n", "clock "),
     "clock show": lambda: run_with_a_message("Showing clock\n", lambda: stateVars.clockLabel.place(x=(stateVars.rootWidth - 15), y=20, anchor="ne")), 

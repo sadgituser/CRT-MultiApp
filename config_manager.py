@@ -40,6 +40,7 @@ DEFAULT_CONFIG = {
     "flicker_enabled": True,
     "beam_enabled": True,
     "font_scale": 1.0,
+    "secrets": False,
     "command_history_1": "",
     "command_history_2": "",
     "command_history_3": "",
