@@ -115,7 +115,6 @@ def apply_crt_flicker():
 
     stateVars.flicker_process = stateVars.root.after(random.randint(60, 180), apply_crt_flicker)
 
-
 def stop_crt_flicker():
     global flicker
     if flicker is not None:
@@ -124,7 +123,6 @@ def stop_crt_flicker():
     stateVars.titleLabel.configure(fg=stateVars.foreground_colour)
     stateVars.termText.configure(fg=stateVars.foreground_colour)
     stateVars.termEntry.configure(fg=stateVars.foreground_colour)
-
 
 def apply_colour_preset(preset_name):
     if preset_name not in stateVars.colour_presets:
@@ -300,6 +298,9 @@ def bean():
 
     beanPopup.bind("<Escape>", lambda e: beanPopup.destroy())
     beanPopup.bind("q", lambda e: beanPopup.destroy())
+
+
+
 
 
 # Gamble
@@ -1319,3 +1320,4 @@ def execute_command(e=None):
 # If you have stumbled across this file somehow and it is not in the same directory as main.py for CRT-MultiApp, then go to:
 # https://github.com/sadgituser/CRT-MultiApp
 # and download the executable from the releases page
+
