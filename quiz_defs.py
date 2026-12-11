@@ -321,6 +321,66 @@ def toggle_secrets():
     config_manager.update_config(stateVars.config, secrets=stateVars.secrets_enabled)
     print_term(f"Secrets are {"ON" if stateVars.secrets_enabled == True else "OFF"}!")
 
+def secrets_unavailable():
+    print_term("Unknown Command, Try again!\n")
+
+def dev():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+
+    print_term("Hmm, thanks for looksing around the code! Not many people scrounge around code\nThanks!\nHave an excellent day!")
+
+def cd():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+
+    print_term("Can't do this! This is not a real terminal!\nIf you want to change directory, then use 'Terminal'\n")
+
+def dir():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+
+    print_term("GAMES\nDOCUMENTS\nDOWNLOADS\nDESKTOP\nD: DRIVE\nPORTAL TO UNDERWORLD\nCAT PICS\n")  
+
+def test():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+    
+    print_term("TESTING\n1...\n2...\n3...\nTESTING!\n(yeah not happening mate)\n")
+
+def sins():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+
+    print_term("The 7 Deadly Sins are:\n - Pride\n - Greed\n - Lust\n - Envy\n - Gluttony\n - Wrath\n - Sloth\n")
+
+def ai():
+    if not stateVars.secrets_enabled:
+        secrets_unavilable()
+        return
+    
+    print_term("Contacting AI...\nConnection to SAM ALTMAN\nHe Replies 'Go AWAY!'\nConnection TERMINATED!\n")
+
+def socrets():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+    
+    print_term("That is not how you spell secrets...\n")
+
+def socrates():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+    
+    print_term("That is definitely not how you spell secrets...\nHe was a Greek philosopher...\nBetter luck next time!\n")
+
+
 
 
 # Gamble
@@ -1263,6 +1323,14 @@ COMMANDS = {
     "bean": lambda: run_with_a_message("BEAN!!!!\n", lambda: bean()),
     "security": lambda: run_with_a_message("", lambda: fakeAccess()),
     "secrets": lambda: run_with_a_message("Secrets mode toggled\n", lambda: toggle_secrets()),
+    "dev": lambda: run_with_a_message("", lambda: dev()),
+    "cd": lambda: run_with_a_message("", lambda: cd()),
+    "dir": lambda: run_with_a_message("", lambda: dir()),
+    "test": lambda: run_with_a_message("", lambda: test()),
+    "sins": lambda: run_with_a_message("", lambda: sins()),
+    "ai": lambda: run_with_a_message("", lambda: ai()),
+    "socrets": lambda: run_with_a_message("", lambda: socrets()),
+    "socrates": lambda: run_with_a_message("", lambda: socrates()),
     # Customisation
     "clock": lambda: prompt_befores("Available commands: show, hide\n", "clock "),
     "clock show": lambda: run_with_a_message("Showing clock\n", lambda: stateVars.clockLabel.place(x=(stateVars.rootWidth - 15), y=20, anchor="ne")), 
