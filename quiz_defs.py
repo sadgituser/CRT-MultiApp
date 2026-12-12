@@ -275,9 +275,11 @@ def run_kill_command():
     apply_colour_preset("red")
     stateVars.root.destroy()
 
+# Secrets
+
 def bean():
     beanPopup = tk.Toplevel(stateVars.root)
-    beanPopup.title("TEST YOUR LUCK...")
+    beanPopup.title("BEAN!")
     beanPopup.geometry("400x300+25+25")
     beanPopup.resizable(False, False)
     beanPopup.overrideredirect(True)
@@ -303,23 +305,23 @@ def bean():
 def fakeAccess():
     nameList = ["NASA", "OpenAI", "Google", "Anthropic", "Deepseek", "Amazon", "Apple", "Microsoft", "Coca-Cola", "Samsung", "Tesla", "China (wow...)"]
     nameNum = random.randint(0, len(nameList))
-    print_term(f"Breaching access to {nameList[nameNum]} now!\nAccessing server...\nBreaching...\nBypassing firewall...\nAccess Denied...\nInvalid credentials...")
+    print_term(f"Breaching access to {nameList[nameNum]} now!\nAccessing server...\nBreaching...\nBypassing firewall...\nAccess Denied...\nInvalid credentials\n")
 
 def randomScares():
     if not stateVars.is_printing or stateVars.clock_screen_active:
         stateVars.root.after(60000, random.randint(60001, 300000))
         scareList = ["WARNING\nUNAUTHORSED LOGIN ATTEMPT! TRY AGAIN", "Boo! Gotya...", "*suspenseful music*", "The Ghost of CRT Past is haunting youuuuu", "RESTARING (jk)", "UNINSTALLING (jk)", "BREACHING DB"]
         scareNum = random.randint(0, len(scareList))
-        print_term(f"\n{scareList[scareNum]}\n")
+        print_term(f"\n{scareList[scareNum - 1]}\n")
 
 def toggle_secrets():
-    if stateVars.secret_enabled == False:
-        stateVars.secret_enabled = True
+    if stateVars.secrets_enabled == False:
+        stateVars.secrets_enabled = True
     else:
         stateVars.secrets_enabled = False
     
     config_manager.update_config(stateVars.config, secrets=stateVars.secrets_enabled)
-    print_term(f"Secrets are {"ON" if stateVars.secrets_enabled == True else "OFF"}!")
+    print_term(f"Secrets are {'ON' if stateVars.secrets_enabled == True else 'OFF'}!\n")
 
 def secrets_unavailable():
     print_term("Unknown Command, Try again!\n")
@@ -343,14 +345,19 @@ def dir():
         secrets_unavailable()
         return
 
-    print_term("GAMES\nDOCUMENTS\nDOWNLOADS\nDESKTOP\nD: DRIVE\nPORTAL TO UNDERWORLD\nCAT PICS\n")  
+    dirNames = ["GAMES", "DOCUMENTS", "DOWNLOADS", "SERVER", "DESKTOP", "D: DRIVE", "PORTAL TO UNDERWORLD", "CAT PICS", "MUSIC", "VIDEOS", "MISC", "HOMEWORK"]
+    for i in range(6):
+        dirNum = random.randint(0, len(dirNames))
+        print_term(f" - {dirNames[dirNum - 1]}\n")
+        dirNames.pop(dirNum - 1)
+    dirNames = ["GAMES", "DOCUMENTS", "DOWNLOADS", "SERVER", "DESKTOP", "D: DRIVE", "PORTAL TO UNDERWORLD", "CAT PICS", "MUSIC", "VIDEOS", "MISC", "HOMEWORK"]
 
 def test():
     if not stateVars.secrets_enabled:
         secrets_unavailable()
         return
     
-    print_term("TESTING\n1...\n2...\n3...\nTESTING!\n(yeah not happening mate)\n")
+    print_term("TESTING\n1...\n2...\n3...\nCONNECTING TO SERVER!\n(yeah not happening mate)\n")
 
 def sins():
     if not stateVars.secrets_enabled:
@@ -361,17 +368,12 @@ def sins():
 
 def ai():
     if not stateVars.secrets_enabled:
-        secrets_unavilable()
-        return
-    
-    print_term("Contacting AI...\nConnection to SAM ALTMAN\nHe Replies 'Go AWAY!'\nConnection TERMINATED!\n")
-
-def socrets():
-    if not stateVars.secrets_enabled:
         secrets_unavailable()
         return
-    
-    print_term("That is not how you spell secrets...\n")
+
+    names = ["SAM ALTMAN", "JENSEN HUANG", "DARIO AMODEI", "DEMIS HASSABIS", "SATYA NADELLA", "SUNDAR PICHAI", "MARK ZUCKERBERG", "ANDY JASSY", "TIM COOK"]
+    nameNum = random.randint(0, len(names))
+    print_term(f"Contacting AI...\nConnection to {names[nameNum - 1]}\n\nReplied 'Go AWAY!'\nConnection TERMINATED!\n")
 
 def socrates():
     if not stateVars.secrets_enabled:
@@ -380,7 +382,30 @@ def socrates():
     
     print_term("That is definitely not how you spell secrets...\nHe was a Greek philosopher...\nBetter luck next time!\n")
 
+def mogus():
+    mogusPopup = tk.Toplevel(stateVars.root)
+    mogusPopup.title("MOGUS")
+    mogusPopup.geometry("400x300+25+25")
+    mogusPopup.resizable(False, False)
+    mogusPopup.overrideredirect(True)
+    mogusPopup.focus_set()
+    try:
+        mogusPopup.iconbitmap(resource_path(stateVars.app_icon))
+    except Exception:
+        pass
 
+    mogusImage = resource_path(stateVars.mogus_icon)
+    img = Image.open(mogusImage)
+    img = img.resize((400, 300), Image.LANCZOS)
+    photo = ImageTk.PhotoImage(img)
+
+    label = tk.Label(mogusPopup, image=photo, bg=stateVars.background_colour)
+    label.image = photo
+    mogusPopup.photo = photo
+    label.pack(fill="both", expand=True)
+
+    mogusPopup.bind("<Escape>", lambda e: mogusPopup.destroy())
+    mogusPopup.bind("q", lambda e: mogusPopup.destroy())
 
 
 # Gamble
@@ -1321,15 +1346,17 @@ COMMANDS = {
     "kill": lambda: run_kill_command(),
     # Fun
     "bean": lambda: run_with_a_message("BEAN!!!!\n", lambda: bean()),
+    "sus": lambda: run_with_a_message("AMOGNUS!!!!\n", lambda: mogus()),
+    "mogus": lambda: run_with_a_message("SSUUSS!!!!\n", lambda: mogus()),
     "security": lambda: run_with_a_message("", lambda: fakeAccess()),
-    "secrets": lambda: run_with_a_message("Secrets mode toggled\n", lambda: toggle_secrets()),
+    "secrets": lambda: run_with_a_message("Secrets mode toggled...", lambda: toggle_secrets()),
     "dev": lambda: run_with_a_message("", lambda: dev()),
     "cd": lambda: run_with_a_message("", lambda: cd()),
     "dir": lambda: run_with_a_message("", lambda: dir()),
     "test": lambda: run_with_a_message("", lambda: test()),
     "sins": lambda: run_with_a_message("", lambda: sins()),
     "ai": lambda: run_with_a_message("", lambda: ai()),
-    "socrets": lambda: run_with_a_message("", lambda: socrets()),
+    "socrets": lambda: run_with_a_message("", lambda: print_term("That is not how you spell secrets...\n")),
     "socrates": lambda: run_with_a_message("", lambda: socrates()),
     # Customisation
     "clock": lambda: prompt_befores("Available commands: show, hide\n", "clock "),

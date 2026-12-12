@@ -30,6 +30,7 @@ active_background_colour, active_foreground_colour = "#00CC00", "#000000"
 mainFontFamily = "Consolas"
 app_icon = "app-icon.ico"
 bean_icon = "photo5.png"
+mogus_icon = "photo6.png"
 bg_music_path = "bg_music.mp3"
 typeSpeed = 25
 versionNum = 1.8

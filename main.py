@@ -223,6 +223,7 @@ stateVars.font_scale = stateVars.config.get("font_scale", 1.0)
 quiz_defs.apply_font_scale()
 stateVars.flicker_enabled = stateVars.config.get("flicker_enabled", True)
 stateVars.beam_enabled = stateVars.config.get("beam_enabled", True)
+stateVars.secrets_enabled = stateVars.config.get("secrets", False)
 
 quiz_defs.set_beam(stateVars.beam_enabled)
 if stateVars.flicker_enabled:
