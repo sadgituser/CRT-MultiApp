@@ -41,6 +41,7 @@ DEFAULT_CONFIG = {
     "beam_enabled": True,
     "font_scale": 1.0,
     "secrets": False,
+    "username": "CRT_SYSADMIN",
     "command_history_1": "",
     "command_history_2": "",
     "command_history_3": "",

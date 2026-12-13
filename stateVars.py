@@ -52,7 +52,14 @@ bigClockDateLabel = None
 bigClockHintLabel = None
 big_clock_after_id = None
 
+# Greeting variables
+greet_active = False
+greet_name_label = None
+greet_desc_label = None
+username = None
+
 # Fonts
+nameFont = None
 titleFont = None
 playerFont = None
 statusFont = None

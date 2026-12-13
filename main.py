@@ -73,6 +73,10 @@ timerFont = font.Font(family=stateVars.mainFontFamily, size=18, weight="bold")
 statusFont = font.Font(family=stateVars.mainFontFamily, size=17)
 winnerFont = font.Font(family=stateVars.mainFontFamily, size=48, underline=True, weight="bold")
 locked_font = font.Font(family=stateVars.mainFontFamily, size=12)
+clockFont = font.Font(family=stateVars.mainFontFamily, size=96, weight="bold")
+dateFont = font.Font(family=stateVars.mainFontFamily, size=22)
+hintFont = font.Font(family=stateVars.mainFontFamily, size=14)
+nameFont = font.Font(family=stateVars.mainFontFamily, size=64, weight="bold")
 
 stateVars.titleFont = titleFont
 stateVars.playerFont = playerFont
@@ -82,6 +86,10 @@ stateVars.timerFont = timerFont
 stateVars.winnerFont = winnerFont
 stateVars.descFont = descFont
 stateVars.locked_font = locked_font
+stateVars.clockFont = clockFont
+stateVars.dateFont = dateFont
+stateVars.hintFont = hintFont
+stateVars.nameFont = nameFont
 
 
 
@@ -224,6 +232,7 @@ quiz_defs.apply_font_scale()
 stateVars.flicker_enabled = stateVars.config.get("flicker_enabled", True)
 stateVars.beam_enabled = stateVars.config.get("beam_enabled", True)
 stateVars.secrets_enabled = stateVars.config.get("secrets", False)
+stateVars.username = stateVars.config.get("username", "CRT_SYSADMIN")
 
 quiz_defs.set_beam(stateVars.beam_enabled)
 if stateVars.flicker_enabled:

@@ -112,6 +112,7 @@ def apply_crt_flicker():
     stateVars.titleLabel.configure(fg=chosen_colour)
     stateVars.termText.configure(fg=chosen_colour)
     stateVars.termEntry.configure(fg=chosen_colour)
+    stateVars.clockLabel.configure(fg=chosen_colour)
 
     stateVars.flicker_process = stateVars.root.after(random.randint(60, 180), apply_crt_flicker)
 
@@ -123,6 +124,7 @@ def stop_crt_flicker():
     stateVars.titleLabel.configure(fg=stateVars.foreground_colour)
     stateVars.termText.configure(fg=stateVars.foreground_colour)
     stateVars.termEntry.configure(fg=stateVars.foreground_colour)
+    stateVars.clockLabel.configure(fg=stateVars.foreground_colour)
 
 def apply_colour_preset(preset_name):
     if preset_name not in stateVars.colour_presets:
@@ -186,6 +188,7 @@ def reset_app_config():
     stateVars.command_history = []
     stateVars.history_index = 0
     stateVars.secrets_enabled = False
+    stateVars.username = "CRT_SYSADMIN"
     set_flicker(stateVars.config.get("flicker_enabled", True))
     set_beam(stateVars.config.get("beam_enabled", True))
 
@@ -406,6 +409,14 @@ def mogus():
 
     mogusPopup.bind("<Escape>", lambda e: mogusPopup.destroy())
     mogusPopup.bind("q", lambda e: mogusPopup.destroy())
+
+def gamer():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+
+    webbrowser.open_new("https://store.steampowered.com/app/1229490?snr=5000_5100__")
+
 
 
 # Gamble
@@ -1135,9 +1146,6 @@ def show_startup_clock_screen():
     hide_terminal_for_quiz()
     stateVars.clockLabel.place_forget()
 
-    stateVars.clockFont = font.Font(family=stateVars.mainFontFamily, size=96, weight="bold")
-    stateVars.dateFont = font.Font(family=stateVars.mainFontFamily, size=22)
-    stateVars.hintFont = font.Font(family=stateVars.mainFontFamily, size=14)
     apply_font_scale()
 
     stateVars.crt_canvas.itemconfigure("scanlines", state="normal")
@@ -1195,6 +1203,58 @@ def dismiss_startup_clock(event=None):
     stateVars.clockLabel.place(x=(stateVars.rootWidth - 15), y=20, anchor="ne")
     show_terminal_from_quiz()
     return "break"
+
+
+# Greeting window
+def greeting_window():
+    if stateVars.greet_active:
+        return
+
+    stateVars.greet_active = True
+    hide_terminal_for_quiz()
+
+    stateVars.crt_canvas.itemconfigure("scanlines", state="normal")
+    stateVars.crt_canvas.itemconfigure(stateVars.moving_scanline, state=("normal" if stateVars.beam_enabled else "hidden"))
+
+    stateVars.greet_name_label = tk.Label(stateVars.root,
+        text=f"Hello {stateVars.username}!",
+        font=stateVars.clockFont,
+        bg=stateVars.background_colour,
+        fg=stateVars.foreground_colour,
+        justify="center",
+        wraplength=750
+    )
+    stateVars.greet_name_label.place(relx=0.5, rely=0.43, anchor="center")
+
+    stateVars.greet_desc_label = tk.Label(stateVars.root,
+        text="Wonderful day today isn't it?\nGo touch some grass!",
+        font=stateVars.dateFont,
+        bg=stateVars.background_colour,
+        fg=stateVars.foreground_colour,
+        justify="center"
+    )
+    stateVars.greet_desc_label.place(relx=0.5, rely=0.85, anchor="center")
+
+
+    stateVars.root.bind("<Key>", dismiss_greeting_window, add="+")
+
+def dismiss_greeting_window():
+    if not stateVars.greet_active:
+        return
+
+    stateVars.greet_active = False
+    stateVars.root.unbind("<Key>")
+
+    for widget_name in ("greet_name_label", "greet_desc_label"):
+        widget = getattr(stateVars, widget_name, None)
+        if widget is not None:
+            widget.destroy()
+            setattr(stateVars, widget_name, None)
+
+    stateVars.titleLabel.place(x=(stateVars.rootWidth // 2), y=20, anchor="n")
+    show_terminal_from_quiz()
+    return "break"
+
 
 
 # Dynamic window resizing
@@ -1316,7 +1376,7 @@ def handle_password_entry(original_command, command_bits):
             print_term("Failed To Clear Password")
 
 COMMANDS = {
-    "help": lambda: print_term("Commands: quiz, syntax, rickroll, bean, security, secrets, randomise, suggest, bug, luck, clock, window, fullscreen, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, kill, config, cls, password \n"),
+    "help": lambda: print_term("Commands: quiz, syntax, rickroll, bean, security, greet, secrets, randomise, suggest, bug, luck, clock, window, fullscreen, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, kill, config, cls, password \n"),
     "password": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'password '\n", "password "),        
     "config": lambda: prompt_befores("Available Commands: show, reset \nCommands must start with 'config '\n", "config "),
     "config show": show_config,
@@ -1358,6 +1418,8 @@ COMMANDS = {
     "ai": lambda: run_with_a_message("", lambda: ai()),
     "socrets": lambda: run_with_a_message("", lambda: print_term("That is not how you spell secrets...\n")),
     "socrates": lambda: run_with_a_message("", lambda: socrates()),
+    "gamer": lambda: run_with_a_message("", lambda: gamer()),
+    "greet": lambda: run_with_a_message(f"Hello {stateVars.username}\n", lambda: greeting_window()),
     # Customisation
     "clock": lambda: prompt_befores("Available commands: show, hide\n", "clock "),
     "clock show": lambda: run_with_a_message("Showing clock\n", lambda: stateVars.clockLabel.place(x=(stateVars.rootWidth - 15), y=20, anchor="ne")), 
@@ -1430,7 +1492,7 @@ def execute_command(e=None):
             action()
         else:
             print_term(f"Unknown command: '{cmd}'. Type 'help' for a list of commands.\n")
-    
+
 
 
 # This file cannot be ran, it is a Python (.py) file with all of the functions that assists main.py working in CRT-MultiApp.
