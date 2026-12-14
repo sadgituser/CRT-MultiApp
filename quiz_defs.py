@@ -311,11 +311,17 @@ def fakeAccess():
     print_term(f"Breaching access to {nameList[nameNum]} now!\nAccessing server...\nBreaching...\nBypassing firewall...\nAccess Denied...\nInvalid credentials\n")
 
 def randomScares():
-    if not stateVars.is_printing or stateVars.clock_screen_active:
-        stateVars.root.after(60000, random.randint(60001, 300000))
-        scareList = ["WARNING\nUNAUTHORSED LOGIN ATTEMPT! TRY AGAIN", "Boo! Gotya...", "*suspenseful music*", "The Ghost of CRT Past is haunting youuuuu", "RESTARING (jk)", "UNINSTALLING (jk)", "BREACHING DB"]
-        scareNum = random.randint(0, len(scareList))
-        print_term(f"\n{scareList[scareNum - 1]}\n")
+    scareList = ["WARNING\nUNAUTHORSED LOGIN ATTEMPT! TRY AGAIN", "Boo! Gotya...", "*suspenseful music*", "The Ghost of CRT Past is haunting youuuuu", "RESTARING (jk)", "UNINSTALLING (jk)", "BREACHING DB"]
+    if stateVars.first_tracking_scare:
+        stateVars.first_tracking_scare = False
+        next_delay = 50000
+    else:
+        if not stateVars.is_printing or stateVars.clock_screen_active or stateVars.greet_active:
+            print_term(f"\n{random.choice(scareList)}\n")
+        next_delay = random.randint(60001, 300000)
+
+    if stateVars.root is not None:
+        stateVars.root.after(next_delay, randomScares)
 
 def toggle_secrets():
     if stateVars.secrets_enabled == False:
@@ -416,6 +422,14 @@ def gamer():
         return
 
     webbrowser.open_new("https://store.steampowered.com/app/1229490?snr=5000_5100__")
+
+def undo_my_mistakes():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+
+    webbrowser.open_new("https://www.gov.uk/government/collections/online-safety-act")
+    webbrowser.open_new_tab("https://petition.parliament.uk/petitions/790401/sponsors/new?token=JihX8mFf9cbtwstDWxTp")
 
 
 
@@ -1224,7 +1238,7 @@ def greeting_window():
         justify="center",
         wraplength=750
     )
-    stateVars.greet_name_label.place(relx=0.5, rely=0.43, anchor="center")
+    stateVars.greet_name_label.place(relx=0.5, rely=0.40, anchor="center")
 
     stateVars.greet_desc_label = tk.Label(stateVars.root,
         text="Wonderful day today isn't it?\nGo touch some grass!",
@@ -1233,12 +1247,12 @@ def greeting_window():
         fg=stateVars.foreground_colour,
         justify="center"
     )
-    stateVars.greet_desc_label.place(relx=0.5, rely=0.85, anchor="center")
+    stateVars.greet_desc_label.place(relx=0.5, rely=0.90, anchor="center")
 
 
     stateVars.root.bind("<Key>", dismiss_greeting_window, add="+")
 
-def dismiss_greeting_window():
+def dismiss_greeting_window(event=None):
     if not stateVars.greet_active:
         return
 
@@ -1375,9 +1389,46 @@ def handle_password_entry(original_command, command_bits):
         else:
             print_term("Failed To Clear Password")
 
+def handle_username_entry(original_command, command_bits):
+    action = command_bits[1].lower() if len(command_bits) >= 2 else ""
+
+    if action == "set":
+        print_to_screen = "Username Set!"
+        stateVars.termText.config(state="normal")
+        stateVars.termText.insert("end", print_to_screen)
+        stateVars.termText.config(state="disabled")
+
+        if len(command_bits) < 3 or not command_bits[2].strip():
+            print_term("Usage: username set <new_username>\n")
+            return
+
+        new_username = command_bits[2].strip()
+        if config_manager.update_config(stateVars.config, username=new_username):
+            print_term("Username Set Successfully\n")
+            stateVars.username = stateVars.config.get("username", "CRT_SYSADMIN")
+        else:
+            print_term("Failed To Set username\n")
+            stateVars.username = "CRT_SYSADMIN"
+
+    elif action == "clear":
+        stateVars.termText.config(state="normal")
+        stateVars.termText.insert("end", original_command)
+        stateVars.termText.config(state="disabled")
+
+        if config_manager.update_config(stateVars.config, username=""):
+            print_term("Username Cleared Successfully\n")
+            stateVars.username = "CRT_SYSADMIN"
+            config_manager.update_config(stateVars.config, username="CRT_SYSADMIN")
+        else:
+            print_term("Failed To Clear Username\n")
+            stateVars.username = "CRT_SYSADMIN"
+
+
+
 COMMANDS = {
-    "help": lambda: print_term("Commands: quiz, syntax, rickroll, bean, security, greet, secrets, randomise, suggest, bug, luck, clock, window, fullscreen, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, kill, config, cls, password \n"),
-    "password": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'password '\n", "password "),        
+    "help": lambda: print_term("Commands: quiz, syntax, rickroll, bean, security, greet, secrets, randomise, suggest, bug, luck, clock, window, fullscreen, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, kill, config, cls, username, password \n"),
+    "password": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'password '\n", "password "), 
+    "username": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'username '\n", "username "),        
     "config": lambda: prompt_befores("Available Commands: show, reset \nCommands must start with 'config '\n", "config "),
     "config show": show_config,
     "config reset": lambda: reset_app_config(),
@@ -1420,6 +1471,7 @@ COMMANDS = {
     "socrates": lambda: run_with_a_message("", lambda: socrates()),
     "gamer": lambda: run_with_a_message("", lambda: gamer()),
     "greet": lambda: run_with_a_message(f"Hello {stateVars.username}\n", lambda: greeting_window()),
+    "undoMistakes": lambda: run_with_a_message("Try to undo the mistakes...\n", lambda: undo_my_mistakes()),
     # Customisation
     "clock": lambda: prompt_befores("Available commands: show, hide\n", "clock "),
     "clock show": lambda: run_with_a_message("Showing clock\n", lambda: stateVars.clockLabel.place(x=(stateVars.rootWidth - 15), y=20, anchor="ne")), 
@@ -1468,6 +1520,18 @@ def execute_command(e=None):
             command_parts = ["password", "clear"]
         handle_password_entry(original_command, command_parts)
         return
+
+    is_username_set = (len(command_parts) >= 2 and command_parts[0].lower() == "username" and command_parts[1].lower() == "set")
+
+    if not is_username_set:
+        save_entered_command(original_command)
+
+    if is_username_set or raw_cmd in ("username clear", "usernameclear"):
+        if raw_cmd == "usernameclear":
+            command_parts = ["username", "clear"]
+        handle_username_entry(original_command, command_parts)
+        return
+
 
     stateVars.termText.config(state="normal")
     stateVars.termText.insert("end", f"{raw_cmd}\n" if stateVars.quiz_setup_step > 0 else raw_cmd)

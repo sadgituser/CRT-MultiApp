@@ -43,6 +43,7 @@ flicker_process = None
 beam_process = None
 font_scale = 1.0
 secrets_enabled = False
+first_tracking_scare = True
 
 # Clock Variables
 clock_screen_active = False
