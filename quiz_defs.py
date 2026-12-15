@@ -1230,13 +1230,14 @@ def greeting_window():
     stateVars.crt_canvas.itemconfigure("scanlines", state="normal")
     stateVars.crt_canvas.itemconfigure(stateVars.moving_scanline, state=("normal" if stateVars.beam_enabled else "hidden"))
 
+    stateVars.username = stateVars.username.upper()
     stateVars.greet_name_label = tk.Label(stateVars.root,
         text=f"Hello {stateVars.username}!",
         font=stateVars.clockFont,
         bg=stateVars.background_colour,
         fg=stateVars.foreground_colour,
         justify="center",
-        wraplength=750
+        wraplength=(stateVars.rootWidth - 50)
     )
     stateVars.greet_name_label.place(relx=0.5, rely=0.40, anchor="center")
 
@@ -1266,6 +1267,8 @@ def dismiss_greeting_window(event=None):
             setattr(stateVars, widget_name, None)
 
     stateVars.titleLabel.place(x=(stateVars.rootWidth // 2), y=20, anchor="n")
+    stateVars.username = stateVars.username.lower()
+    stateVars.username = stateVars.username.capitalize()
     show_terminal_from_quiz()
     return "break"
 
