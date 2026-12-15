@@ -292,14 +292,17 @@ def bean():
     except Exception:
         pass
 
-    beanImage = resource_path(stateVars.bean_icon)
-    img = Image.open(beanImage)
-    img = img.resize((400, 300), Image.LANCZOS)
-    photo = ImageTk.PhotoImage(img)
+    try:
+        beanImage = resource_path(stateVars.bean_icon)
+        img = Image.open(beanImage)
+        img = img.resize((400, 300), Image.LANCZOS)
+        photo = ImageTk.PhotoImage(img)
+        label = tk.Label(beanPopup, image=photo, bg=stateVars.background_colour)
+        label.image = photo
+        beanPopup.photo = photo
+    except Exception:
+        label = tk.Label(beanPopup, text="bean...", bg=stateVars.background_colour, font=stateVars.titleFont)
 
-    label = tk.Label(beanPopup, image=photo, bg=stateVars.background_colour)
-    label.image = photo
-    beanPopup.photo = photo
     label.pack(fill="both", expand=True)
 
     beanPopup.bind("<Escape>", lambda e: beanPopup.destroy())
@@ -403,14 +406,17 @@ def mogus():
     except Exception:
         pass
 
-    mogusImage = resource_path(stateVars.mogus_icon)
-    img = Image.open(mogusImage)
-    img = img.resize((400, 300), Image.LANCZOS)
-    photo = ImageTk.PhotoImage(img)
+    try:
+        mogusImage = resource_path(stateVars.mogus_icon)
+        img = Image.open(mogusImage)
+        img = img.resize((400, 300), Image.LANCZOS)
+        photo = ImageTk.PhotoImage(img)
+        label = tk.Label(mogusPopup, image=photo, bg=stateVars.background_colour)
+        label.image = photo
+        mogusPopup.photo = photo
+    except Exception:
+        label = tk.Label(mogusPopup, text="mogus", bg=stateVars.background_colour, font=stateVars.titleFont)
 
-    label = tk.Label(mogusPopup, image=photo, bg=stateVars.background_colour)
-    label.image = photo
-    mogusPopup.photo = photo
     label.pack(fill="both", expand=True)
 
     mogusPopup.bind("<Escape>", lambda e: mogusPopup.destroy())
@@ -431,6 +437,31 @@ def undo_my_mistakes():
     webbrowser.open_new("https://www.gov.uk/government/collections/online-safety-act")
     webbrowser.open_new_tab("https://petition.parliament.uk/petitions/790401/sponsors/new?token=JihX8mFf9cbtwstDWxTp")
 
+def scramble():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+
+    clear_term()
+    chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890!£$%^&*()_+-=[]:@~;'#<>?,./|"
+
+    def do_scramble():
+        for p in range(random.randint(5, 15)):
+            charLen = random.randint(17, 50)
+            string = ""
+            for i in range(charLen):
+                string += random.choice(chars)    
+            print_term(f"{string}\n")
+        print_term("")
+
+    stateVars.root.after(100, do_scramble)
+
+def spillTheBeans():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+
+    webbrowser.open_new("https://store.steampowered.com/wishlist/profiles/76561199551605921/")
 
 
 # Gamble
@@ -1458,7 +1489,7 @@ COMMANDS = {
     "about": lambda: run_with_a_message("CRT-MultiApp!\n", lambda: openMePages()),
     "exit": lambda: stateVars.root.destroy(),
     "kill": lambda: run_kill_command(),
-    # Fun
+    # Fun/Secret Commands - no looking!
     "bean": lambda: run_with_a_message("BEAN!!!!\n", lambda: bean()),
     "sus": lambda: run_with_a_message("AMOGNUS!!!!\n", lambda: mogus()),
     "mogus": lambda: run_with_a_message("SSUUSS!!!!\n", lambda: mogus()),
@@ -1475,6 +1506,8 @@ COMMANDS = {
     "gamer": lambda: run_with_a_message("", lambda: gamer()),
     "greet": lambda: run_with_a_message(f"Hello {stateVars.username}\n", lambda: greeting_window()),
     "undoMistakes": lambda: run_with_a_message("Try to undo the mistakes...\n", lambda: undo_my_mistakes()),
+    "scramble": lambda: run_with_a_message("\n", lambda: scramble()),
+    "spillTheBeans": lambda: run_with_a_message("Okay, go ahead... if you really want to help\n", lambda: spillTheBeans()),
     # Customisation
     "clock": lambda: prompt_befores("Available commands: show, hide\n", "clock "),
     "clock show": lambda: run_with_a_message("Showing clock\n", lambda: stateVars.clockLabel.place(x=(stateVars.rootWidth - 15), y=20, anchor="ne")), 
