@@ -7,6 +7,9 @@ import os
 from PIL import Image, ImageTk
 import stateVars
 import config_manager
+import lo_fi
+os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = "hide"
+import pygame
 
 
 # Early defs in main.py
@@ -319,7 +322,7 @@ def randomScares():
         stateVars.first_tracking_scare = False
         next_delay = 50000
     else:
-        if not stateVars.is_printing or stateVars.clock_screen_active or stateVars.greet_active:
+        if not stateVars.is_printing or stateVars.clock_screen_active or stateVars.greet_active or stateVars.lofi_active:
             print_term(f"\n{random.choice(scareList)}\n")
         next_delay = random.randint(60001, 300000)
 
@@ -1457,10 +1460,24 @@ def handle_username_entry(original_command, command_bits):
             print_term("Failed To Clear Username\n")
             stateVars.username = "CRT_SYSADMIN"
 
+def bg_music_load():
+    try:
+        pygame.mixer.music.unload()
+        pygame.mixer.music.load(resource_path("bg_music.mp3"))
+        pygame.mixer.music.set_volume(0.3)
+        pygame.mixer.music.play(-1)
+    except Exception as e:
+        messagebox.showerror("Music Fail", f"Failed to load background music: {str(e)}")
+
+def mixer_music_unload():
+    try:
+        pygame.mixer.music.unload()
+    except Exception as e:
+        messagebox.showerror("Music Fail", f"Failed to load background music: {str(e)}")
 
 
 COMMANDS = {
-    "help": lambda: print_term("Commands: quiz, syntax, rickroll, bean, security, greet, secrets, randomise, suggest, bug, luck, clock, window, fullscreen, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, kill, config, cls, username, password \n"),
+    "help": lambda: print_term("Commands: quiz, syntax, rickroll, bean, music, lofi, security, greet, secrets, randomise, suggest, bug, luck, clock, window, fullscreen, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, kill, config, cls, username, password \n"),
     "password": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'password '\n", "password "), 
     "username": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'username '\n", "username "),        
     "config": lambda: prompt_befores("Available Commands: show, reset \nCommands must start with 'config '\n", "config "),
@@ -1490,6 +1507,7 @@ COMMANDS = {
     "exit": lambda: stateVars.root.destroy(),
     "kill": lambda: run_kill_command(),
     # Fun/Secret Commands - no looking!
+    "lofi": lambda: run_with_a_message("Chilling and relaxing...\n", lambda: lo_fi.lofi_window()),
     "bean": lambda: run_with_a_message("BEAN!!!!\n", lambda: bean()),
     "sus": lambda: run_with_a_message("AMOGNUS!!!!\n", lambda: mogus()),
     "mogus": lambda: run_with_a_message("SSUUSS!!!!\n", lambda: mogus()),
@@ -1518,6 +1536,9 @@ COMMANDS = {
     "beam": lambda: prompt_befores("Available commands: start, stop\n", "beam "),
     "beam start": lambda: run_with_a_message("Beaming\n", lambda: set_beam(True)), 
     "beam stop": lambda: run_with_a_message("Beam stopped\n", lambda: set_beam(False)),
+    "music": lambda: prompt_befores("Available commands: start, stop\n", "music "),
+    "music start": lambda: run_with_a_message("Musicing\n", lambda: bg_music_load()), 
+    "music stop": lambda: run_with_a_message("Music stopped\n", lambda: mixer_music_unload()),
     "speed": lambda: prompt_befores("Available commands: fast, default, slow, custom\n", "speed "),
     "speed fast": lambda: run_with_a_message("Speed set to fast (10ms)\n", lambda: set_speed(10)), 
     "speed default": lambda: run_with_a_message("Speed set to default (25ms)\n", lambda: set_speed(25)),

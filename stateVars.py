@@ -59,6 +59,14 @@ greet_name_label = None
 greet_desc_label = None
 username = None
 
+# lofi variables
+lofi_active = False
+lofi_wave = None
+lofi_quit = None
+lofi_pause = None
+lofi_song1 = "lofi_song1.mp3"
+
+
 # Fonts
 nameFont = None
 titleFont = None

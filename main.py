@@ -30,8 +30,6 @@ stateVars.typeSpeed =stateVars.config.get("type_speed", 25)
 quiz_defs.load_saved_history()
 
 app_icon = quiz_defs.resource_path("app-icon.ico")
-bg_music_path = quiz_defs.resource_path("bg_music.mp3")
-
 
 # Music (initialise)
 pygame.mixer.init()
@@ -208,13 +206,7 @@ quizQuitButton = tk.Button(stateVars.root,
 stateVars.quizQuitButton = quizQuitButton
 
 # Music Logic
-try:
-    pygame.mixer.music.load(bg_music_path)
-    pygame.mixer.music.set_volume(0.3)
-    pygame.mixer.music.play(-1)
-except Exception as e:
-    messagebox.showerror("Music Fail", f"Failed to load background music: {str(e)}")
-
+quiz_defs.bg_music_load()
 
 # Initialise main window
 quiz_defs.apply_crt_flicker()
