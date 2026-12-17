@@ -8,12 +8,24 @@ import random
 import time
 os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = "hide"
 import pygame
+from PIL import Image, ImageTk
 import stateVars
 import quiz_defs
 import config_manager
 
 stateVars.CONFIG_FILE = config_manager.CONFIG_FILE 
 stateVars.config = config_manager.load_config()
+
+saved_preset = stateVars.config.get("colour_preset", "green")
+if saved_preset in stateVars.colour_presets:
+    stateVars.current_colour_index = stateVars.colour_preset_names.index(saved_preset)
+    stateVars.foreground_colour = stateVars.colour_presets[saved_preset][0]
+else:
+    stateVars.current_colour_index = 0
+    stateVars.foreground_colour = stateVars.colour_presets["green"][0]
+
+stateVars.typeSpeed =stateVars.config.get("type_speed", 25)
+
 
 quiz_defs.load_saved_history()
 
@@ -28,13 +40,14 @@ pygame.mixer.init()
 # Initialise main window
 stateVars.root=tk.Tk()
 stateVars.root.title("CRT-MultiApp")
-stateVars.root.geometry(f"{stateVars.rootWidth}x{stateVars.rootHeight}+100+100")
-stateVars.root.resizable(False, False)
+stateVars.root.geometry(f"{stateVars.rootWidth}x{stateVars.rootHeight}+50+50")
+stateVars.root.resizable(True, True)
 stateVars.root.configure(bg=stateVars.background_colour)
 try:
     stateVars.root.iconbitmap(app_icon)
 except:
     pass
+stateVars.root.attributes("-fullscreen", True)
 
 
 # CRT Effect
@@ -60,6 +73,10 @@ timerFont = font.Font(family=stateVars.mainFontFamily, size=18, weight="bold")
 statusFont = font.Font(family=stateVars.mainFontFamily, size=17)
 winnerFont = font.Font(family=stateVars.mainFontFamily, size=48, underline=True, weight="bold")
 locked_font = font.Font(family=stateVars.mainFontFamily, size=12)
+clockFont = font.Font(family=stateVars.mainFontFamily, size=96, weight="bold")
+dateFont = font.Font(family=stateVars.mainFontFamily, size=22)
+hintFont = font.Font(family=stateVars.mainFontFamily, size=14)
+nameFont = font.Font(family=stateVars.mainFontFamily, size=64, weight="bold")
 
 stateVars.titleFont = titleFont
 stateVars.playerFont = playerFont
@@ -69,6 +86,10 @@ stateVars.timerFont = timerFont
 stateVars.winnerFont = winnerFont
 stateVars.descFont = descFont
 stateVars.locked_font = locked_font
+stateVars.clockFont = clockFont
+stateVars.dateFont = dateFont
+stateVars.hintFont = hintFont
+stateVars.nameFont = nameFont
 
 
 
@@ -199,17 +220,39 @@ except Exception as e:
 quiz_defs.apply_crt_flicker()
 quiz_defs.animate_crt_beam()
 quiz_defs.update_clock()
+quiz_defs.redraw_scanlines(stateVars.rootWidth, stateVars.rootHeight)
 
 termEntry.bind("<Return>", quiz_defs.execute_command)
+stateVars.root.bind("<Escape>", lambda e: quiz_defs.set_fullscreen(False))
+stateVars.root.bind("<Configure>", quiz_defs.on_resize)
+stateVars.is_fullscreen = stateVars.config.get("fullscreen", True)
+stateVars.root.attributes("-fullscreen", stateVars.is_fullscreen)
+stateVars.font_scale = stateVars.config.get("font_scale", 1.0)
+quiz_defs.apply_font_scale()
+stateVars.flicker_enabled = stateVars.config.get("flicker_enabled", True)
+stateVars.beam_enabled = stateVars.config.get("beam_enabled", True)
+stateVars.secrets_enabled = stateVars.config.get("secrets", False)
+stateVars.username = stateVars.config.get("username", "CRT_SYSADMIN")
 
-# lock keybind
+quiz_defs.set_beam(stateVars.beam_enabled)
+if stateVars.flicker_enabled:
+    quiz_defs.apply_crt_flicker()
+quiz_defs.update_clock()
+quiz_defs.redraw_scanlines(stateVars.rootWidth, stateVars.rootHeight)
+quiz_defs.randomScares()
+
+
+if not stateVars.config.get("locked", False):
+    quiz_defs.show_startup_clock_screen()
+
+# Lock keybind
 stateVars.root.bind(
     "<KeyPress-semicolon>",
     quiz_defs.lock_app,
     add="+"
 )
 
-#restore the lock screen
+# Restore the lock screen
 if stateVars.config.get("locked", False):
     quiz_defs.lock_app()
 

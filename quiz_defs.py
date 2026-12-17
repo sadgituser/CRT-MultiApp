@@ -4,6 +4,7 @@ import webbrowser
 import random
 import time
 import os
+from PIL import Image, ImageTk
 import stateVars
 import config_manager
 
@@ -80,11 +81,15 @@ def history_down(event=None):
 
 # CRT
 def animate_crt_beam():
+    if not stateVars.beam_enabled:
+        stateVars.beam_enabled = None
+        return
+
     stateVars.scanline_y += 3
     if stateVars.scanline_y > stateVars.rootHeight:
         stateVars.scanline_y = 0
     stateVars.crt_canvas.coords(stateVars.moving_scanline, 0, stateVars.scanline_y, stateVars.rootWidth, stateVars.scanline_y)
-    stateVars.root.after(20, animate_crt_beam)
+    stateVars.beam_process = stateVars.root.after(20, animate_crt_beam)
 
 def update_clock():
     current_time = time.strftime("%H:%M:%S")
@@ -92,17 +97,24 @@ def update_clock():
     stateVars.root.after(500, update_clock)
 
 
+# Other
+
 flicker = None
 
 def apply_crt_flicker():
-    global flicker
+    if not stateVars.flicker_enabled:
+        stateVars.flicker_process = None
+        return
+    
     preset_name = stateVars.colour_preset_names[stateVars.current_colour_index]
     glow_colours = stateVars.colour_presets[preset_name]
     chosen_colour = random.choice(glow_colours)
     stateVars.titleLabel.configure(fg=chosen_colour)
     stateVars.termText.configure(fg=chosen_colour)
     stateVars.termEntry.configure(fg=chosen_colour)
-    flicker = stateVars.root.after(random.randint(10, 100), apply_crt_flicker)
+    stateVars.clockLabel.configure(fg=chosen_colour)
+
+    stateVars.flicker_process = stateVars.root.after(random.randint(60, 180), apply_crt_flicker)
 
 def stop_crt_flicker():
     global flicker
@@ -112,52 +124,356 @@ def stop_crt_flicker():
     stateVars.titleLabel.configure(fg=stateVars.foreground_colour)
     stateVars.termText.configure(fg=stateVars.foreground_colour)
     stateVars.termEntry.configure(fg=stateVars.foreground_colour)
+    stateVars.clockLabel.configure(fg=stateVars.foreground_colour)
 
-def change_colour():
-    stateVars.current_colour_index = (stateVars.current_colour_index + 1) % len(stateVars.colour_preset_names)
-    preset_name = stateVars.colour_preset_names[stateVars.current_colour_index]
+def apply_colour_preset(preset_name):
+    if preset_name not in stateVars.colour_presets:
+        print_term(f"Unknown colour '{preset_name}'. Available {', '.join(stateVars.colour_preset_names)}\n")
+
+    stateVars.current_colour_index = stateVars.colour_preset_names.index(preset_name)
     stateVars.foreground_colour = stateVars.colour_presets[preset_name][0]
-
+    
+    stateVars.titleLabel.configure(fg=stateVars.foreground_colour)
     stateVars.clockLabel.configure(fg=stateVars.foreground_colour)
     stateVars.promptLabel.configure(fg=stateVars.foreground_colour)
-    stateVars.termEntry.configure(
-        fg=stateVars.foreground_colour,
-        insertbackground=stateVars.foreground_colour,
-        highlightbackground=stateVars.foreground_colour
-    )
-    stateVars.termText.configure(insertbackground=stateVars.foreground_colour)
-    print_term(f"Colour preset changed to {preset_name}\n")
+    stateVars.termEntry.configure(fg=stateVars.foreground_colour, insertbackground=stateVars.foreground_colour, highlightbackground=stateVars.foreground_colour)
+    stateVars.termText.configure(fg=stateVars.foreground_colour, insertbackground=stateVars.foreground_colour)
+
+    config_manager.update_config(stateVars.config, colour_preset=preset_name)
+    print_term(f"Colour preset changed to {preset_name}.\n")
+
+def change_colour():
+    next_index = (stateVars.current_colour_index + 1) % len(stateVars.colour_preset_names)
+    apply_colour_preset(stateVars.colour_preset_names[next_index])
 
 def set_speed(typingSpeed):
     stateVars.typeSpeed = typingSpeed
+    config_manager.update_config(stateVars.config, type_speed=typingSpeed)
 
 def prompt_custom_speed():
     stateVars.waiting_for_custom_speed = True
-    print_term("Enter custom typing delay in ms (e.g. 5 to 200):")
+    print_term("Enter custom typing delay in ms (e.g. 5 to 200):\n")
 
 def handle_custom_speed_input(raw_cmd):
     stateVars.waiting_for_custom_speed = False
     try:
         speed_ms = int(raw_cmd)
         if speed_ms < 1:
-            raise ValueError("Speed must be positive")
+            raise ValueError("Speed must be positive\n")
         set_speed(speed_ms)
-        print_term(f"Custom speed set to {speed_ms}ms")
+        print_term(f"Custom speed set to {speed_ms}ms\n")
     except ValueError:
-        print_term("Invalid number. Keeping current speed.")
+        print_term("Invalid number. Keeping current speed.\n")
 
+def reset_app_config():
+    reset_data = config_manager.reset_default_config(stateVars.CONFIG_FILE)
+    if reset_data is None:
+        print_term("Failed to reset config.\n")
+        return
+
+    stateVars.config.clear()
+    stateVars.config.update(reset_data)
+
+    if hasattr(stateVars, "colour_preset_names") and hasattr(stateVars, "colour_presets"):
+        default_preset = stateVars.config.get("colour_preset", "green")
+        if default_preset in stateVars.colour_presets:
+            stateVars.current_colour_index = stateVars.colour_preset_names.index(default_preset)
+            stateVars.foreground_colour = stateVars.colour_presets[default_preset][0]
+            stateVars.clockLabel.configure(fg=stateVars.foreground_colour)
+            stateVars.promptLabel.configure(fg=stateVars.foreground_colour)
+            stateVars.termEntry.configure(fg=stateVars.foreground_colour, insertbackground=stateVars.foreground_colour, highlightbackground=stateVars.foreground_colour)
+            stateVars.termText.configure(insertbackground=stateVars.foreground_colour)
+
+    stateVars.typeSpeed = stateVars.config.get("type_speed", 25)
+    stateVars.command_history = []
+    stateVars.history_index = 0
+    stateVars.secrets_enabled = False
+    stateVars.username = "CRT_SYSADMIN"
+    set_flicker(stateVars.config.get("flicker_enabled", True))
+    set_beam(stateVars.config.get("beam_enabled", True))
+
+    default_fullscreen = stateVars.config.get("fullscreen", True)
+    stateVars.is_fullscreen = default_fullscreen
+    stateVars.root.attributes("-fullscreen", default_fullscreen)
+
+    stateVars.font_scale = stateVars.config.get("font_scale", 1.0)
+    apply_font_scale()
+
+    print_term("Config reset to defaults.\n")
+
+def set_flicker(enabled):
+    stateVars.flicker_enabled = bool(enabled)
+    config_manager.update_config(stateVars.config, flicker_enabled=stateVars.flicker_enabled)
+
+    if stateVars.flicker_enabled:
+        if stateVars.flicker_process is None:
+            apply_crt_flicker()
+    else:
+        if stateVars.flicker_process is not None:
+            stateVars.root.after_cancel(stateVars.flicker_process)
+            stateVars.flicker_process = None
+        stateVars.titleLabel.configure(fg=stateVars.foreground_colour)
+        stateVars.termText.configure(fg=stateVars.foreground_colour)
+        stateVars.termEntry.configure(fg=stateVars.foreground_colour)
+
+def set_beam(enabled):
+    stateVars.beam_enabled = bool(enabled)
+    config_manager.update_config(stateVars.config, beam_enabled=stateVars.beam_enabled)
+    stateVars.crt_canvas.itemconfigure(stateVars.moving_scanline, state=("normal" if stateVars.beam_enabled else "hidden"))
+
+    if stateVars.beam_enabled:
+        if getattr(stateVars, "beam_process", None) is None:
+            animate_crt_beam()
+    else:
+        if getattr(stateVars, "beam_process", None) is not None:
+            stateVars.root.after_cancel(stateVars.beam_process)
+            stateVars.beam_process = None
+
+def apply_font_scale():
+    for font_attr, base_size in stateVars.BASE_FONT_SIZES.items():
+        font_object = getattr(stateVars, font_attr, None)
+        if font_object is not None:
+            new_size = max(1, round(base_size * stateVars.font_scale))
+            font_object.configure(size=new_size)
+
+    new_w = round(stateVars.BASE_ROOT_WIDTH * stateVars.font_scale)
+    new_h = round(stateVars.BASE_ROOT_HEIGHT * stateVars.font_scale)
+
+    stateVars.windowed_width = new_w
+    stateVars.windowed_height = new_h
+
+    if not getattr(stateVars, "is_fullscreen", False) and stateVars.root is not None:
+        stateVars.rootWidth = new_w
+        stateVars.rootHeight = new_h
+        stateVars.root.geometry(f"{new_w}x{new_h}")
+
+def scale_fonts(scale):
+    new_scale = round(max(0.4, min(3.0, stateVars.font_scale * scale)), 2)
+    stateVars.font_scale = float(new_scale)
+    config_manager.update_config(stateVars.config, font_scale=stateVars.font_scale)
+    apply_font_scale()
+
+def randomise_settings():
+    randomColourPreset = random.choice(stateVars.colour_preset_names)
+    apply_colour_preset(str(randomColourPreset))
+    config_manager.update_config(stateVars.config, colour_preset=randomColourPreset)
+    
+    randomTypeSpeed = random.randint(1, 500)
+    set_speed(randomTypeSpeed)
+
+    randomFlicker = random.randint(0, 1)
+    randomBeam = random.randint(0, 1)
+    set_flicker((True if randomFlicker == 1 else False))
+    set_beam((True if randomBeam == 1 else False))
+
+    randomWindow = random.randint(0, 1)
+    if randomWindow == 0:
+        toggle_window_mode()
+    
+    randomFontScale = round(random.uniform(0.5, 1.5), 5)
+    scale_fonts(randomFontScale)
+
+def run_kill_command():
+    reset_app_config()
+    apply_colour_preset("red")
+    stateVars.root.destroy()
+
+# Secrets
+
+def bean():
+    beanPopup = tk.Toplevel(stateVars.root)
+    beanPopup.title("BEAN!")
+    beanPopup.geometry("400x300+25+25")
+    beanPopup.resizable(False, False)
+    beanPopup.overrideredirect(True)
+    beanPopup.focus_set()
+    try:
+        beanPopup.iconbitmap(resource_path(stateVars.app_icon))
+    except Exception:
+        pass
+
+    try:
+        beanImage = resource_path(stateVars.bean_icon)
+        img = Image.open(beanImage)
+        img = img.resize((400, 300), Image.LANCZOS)
+        photo = ImageTk.PhotoImage(img)
+        label = tk.Label(beanPopup, image=photo, bg=stateVars.background_colour)
+        label.image = photo
+        beanPopup.photo = photo
+    except Exception:
+        label = tk.Label(beanPopup, text="bean...", bg=stateVars.background_colour, font=stateVars.titleFont)
+
+    label.pack(fill="both", expand=True)
+
+    beanPopup.bind("<Escape>", lambda e: beanPopup.destroy())
+    beanPopup.bind("q", lambda e: beanPopup.destroy())
+
+def fakeAccess():
+    nameList = ["NASA", "OpenAI", "Google", "Anthropic", "Deepseek", "Amazon", "Apple", "Microsoft", "Coca-Cola", "Samsung", "Tesla", "China (wow...)"]
+    nameNum = random.randint(0, len(nameList))
+    print_term(f"Breaching access to {nameList[nameNum]} now!\nAccessing server...\nBreaching...\nBypassing firewall...\nAccess Denied...\nInvalid credentials\n")
+
+def randomScares():
+    scareList = ["WARNING\nUNAUTHORSED LOGIN ATTEMPT! TRY AGAIN", "Boo! Gotya...", "*suspenseful music*", "The Ghost of CRT Past is haunting youuuuu", "RESTARING (jk)", "UNINSTALLING (jk)", "BREACHING DB"]
+    if stateVars.first_tracking_scare:
+        stateVars.first_tracking_scare = False
+        next_delay = 50000
+    else:
+        if not stateVars.is_printing or stateVars.clock_screen_active or stateVars.greet_active:
+            print_term(f"\n{random.choice(scareList)}\n")
+        next_delay = random.randint(60001, 300000)
+
+    if stateVars.root is not None:
+        stateVars.root.after(next_delay, randomScares)
+
+def toggle_secrets():
+    if stateVars.secrets_enabled == False:
+        stateVars.secrets_enabled = True
+    else:
+        stateVars.secrets_enabled = False
+    
+    config_manager.update_config(stateVars.config, secrets=stateVars.secrets_enabled)
+    print_term(f"Secrets are {'ON' if stateVars.secrets_enabled == True else 'OFF'}!\n")
+
+def secrets_unavailable():
+    print_term("Unknown Command, Try again!\n")
+
+def dev():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+
+    print_term("Hmm, thanks for looksing around the code! Not many people scrounge around code\nThanks!\nHave an excellent day!")
+
+def cd():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+
+    print_term("Can't do this! This is not a real terminal!\nIf you want to change directory, then use 'Terminal'\n")
+
+def dir():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+
+    dirNames = ["GAMES", "DOCUMENTS", "DOWNLOADS", "SERVER", "DESKTOP", "D: DRIVE", "PORTAL TO UNDERWORLD", "CAT PICS", "MUSIC", "VIDEOS", "MISC", "HOMEWORK"]
+    for i in range(6):
+        dirNum = random.randint(0, len(dirNames))
+        print_term(f" - {dirNames[dirNum - 1]}\n")
+        dirNames.pop(dirNum - 1)
+    dirNames = ["GAMES", "DOCUMENTS", "DOWNLOADS", "SERVER", "DESKTOP", "D: DRIVE", "PORTAL TO UNDERWORLD", "CAT PICS", "MUSIC", "VIDEOS", "MISC", "HOMEWORK"]
+
+def test():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+    
+    print_term("TESTING\n1...\n2...\n3...\nCONNECTING TO SERVER!\n(yeah not happening mate)\n")
+
+def sins():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+
+    print_term("The 7 Deadly Sins are:\n - Pride\n - Greed\n - Lust\n - Envy\n - Gluttony\n - Wrath\n - Sloth\n")
+
+def ai():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+
+    names = ["SAM ALTMAN", "JENSEN HUANG", "DARIO AMODEI", "DEMIS HASSABIS", "SATYA NADELLA", "SUNDAR PICHAI", "MARK ZUCKERBERG", "ANDY JASSY", "TIM COOK"]
+    nameNum = random.randint(0, len(names))
+    print_term(f"Contacting AI...\nConnection to {names[nameNum - 1]}\n\nReplied 'Go AWAY!'\nConnection TERMINATED!\n")
+
+def socrates():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+    
+    print_term("That is definitely not how you spell secrets...\nHe was a Greek philosopher...\nBetter luck next time!\n")
+
+def mogus():
+    mogusPopup = tk.Toplevel(stateVars.root)
+    mogusPopup.title("MOGUS")
+    mogusPopup.geometry("400x300+25+25")
+    mogusPopup.resizable(False, False)
+    mogusPopup.overrideredirect(True)
+    mogusPopup.focus_set()
+    try:
+        mogusPopup.iconbitmap(resource_path(stateVars.app_icon))
+    except Exception:
+        pass
+
+    try:
+        mogusImage = resource_path(stateVars.mogus_icon)
+        img = Image.open(mogusImage)
+        img = img.resize((400, 300), Image.LANCZOS)
+        photo = ImageTk.PhotoImage(img)
+        label = tk.Label(mogusPopup, image=photo, bg=stateVars.background_colour)
+        label.image = photo
+        mogusPopup.photo = photo
+    except Exception:
+        label = tk.Label(mogusPopup, text="mogus", bg=stateVars.background_colour, font=stateVars.titleFont)
+
+    label.pack(fill="both", expand=True)
+
+    mogusPopup.bind("<Escape>", lambda e: mogusPopup.destroy())
+    mogusPopup.bind("q", lambda e: mogusPopup.destroy())
+
+def gamer():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+
+    webbrowser.open_new("https://store.steampowered.com/app/1229490?snr=5000_5100__")
+
+def undo_my_mistakes():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+
+    webbrowser.open_new("https://www.gov.uk/government/collections/online-safety-act")
+    webbrowser.open_new_tab("https://petition.parliament.uk/petitions/790401/sponsors/new?token=JihX8mFf9cbtwstDWxTp")
+
+def scramble():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+
+    clear_term()
+    chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890!£$%^&*()_+-=[]:@~;'#<>?,./|"
+
+    def do_scramble():
+        for p in range(random.randint(5, 15)):
+            charLen = random.randint(17, 50)
+            string = ""
+            for i in range(charLen):
+                string += random.choice(chars)    
+            print_term(f"{string}\n")
+        print_term("")
+
+    stateVars.root.after(100, do_scramble)
+
+def spillTheBeans():
+    if not stateVars.secrets_enabled:
+        secrets_unavailable()
+        return
+
+    webbrowser.open_new("https://store.steampowered.com/wishlist/profiles/76561199551605921/")
 
 
 # Gamble
 def testLuck():
     luckPopup = tk.Toplevel(stateVars.root)
     luckPopup.title("TEST YOUR LUCK...")
-    luckPopup.geometry("300x300+175+175")
+    luckPopup.geometry("300x300+55+55")
     luckPopup.resizable(False, False)
     luckPopup.configure(bg=stateVars.background_colour)
     try:
-        luckPopup.iconbitmap(stateVars.app_icon)
-    except:
+        luckPopup.iconbitmap(resource_path(stateVars.app_icon))
+    except Exception:
         pass
 
     currentLuck = "FAIL!"
@@ -189,6 +505,7 @@ def testLuck():
             messagebox.showinfo("You Win!", "Your gamble paid off! You get...")
             messagebox.showinfo("Your Prize!", "NOTHING! :o")
             luckPopup.destroy()
+            focus_terminal_entry()
 
     luckPopup.after(((currentRanNum * 100) + 100), finish_luck)
 
@@ -479,8 +796,8 @@ def show_terminal_from_quiz():
     stateVars.promptLabel.place(x=15, y=(stateVars.rootHeight - 55))
     stateVars.termEntry.place(x=35, y=(stateVars.rootHeight - 55), width=(stateVars.rootWidth - 50), height=30)
     stateVars.crt_canvas.itemconfigure("scanlines", state="normal")
-    stateVars.crt_canvas.itemconfigure(stateVars.moving_scanline, state="normal")
-    stateVars.termEntry.focus()
+    stateVars.crt_canvas.itemconfigure(stateVars.moving_scanline, state=("normal" if stateVars.beam_enabled else "hidden"))
+    focus_terminal_entry()
 
 def show_next_quiz_turn():
     stateVars.waiting_for_next = False
@@ -826,6 +1143,239 @@ def unlock_app():
     if (not stateVars.is_paused and not stateVars.waiting_for_next and stateVars.quizQuestionLabel.winfo_manager() == "place"):
         stateVars.current_timer_id = stateVars.root.after(1000, update_quiz_timer)
 
+# Big Clock Screen on startup
+def update_big_clock_display():
+    if not stateVars.clock_screen_active or stateVars.bigClockTimeLabel is None:
+        return
+
+    now_time = time.strftime("%H:%M:%S")
+
+    def format_with_suffix(struct_time=None):
+        if struct_time is None:
+            struct_time = time.localtime()
+
+        day = struct_time.tm_mday
+
+        if 11 <= (day % 100) <= 13:
+            suffix = 'th'
+        else:
+            suffix = {1: 'st', 2: 'nd', 3: 'rd'}.get(day % 10, 'th')
+        return time.strftime(f"%A, {day}{suffix} %B %Y", struct_time)
+
+    now_date = format_with_suffix()
+
+    stateVars.bigClockTimeLabel.config(
+        text=now_time,
+        fg=stateVars.foreground_colour,
+        bg=stateVars.background_colour
+    )
+    if stateVars.bigClockDateLabel is not None:
+        stateVars.bigClockDateLabel.config(
+            text=now_date,
+            fg=stateVars.foreground_colour,
+            bg=stateVars.background_colour
+        )
+    if stateVars.bigClockHintLabel is not None:
+        stateVars.bigClockHintLabel.config(
+            fg=stateVars.foreground_colour,
+            bg=stateVars.background_colour
+        )
+
+    stateVars.big_clock_after_id = stateVars.root.after(250, update_big_clock_display)
+
+def show_startup_clock_screen():
+    if stateVars.clock_screen_active:
+        return
+
+    stateVars.clock_screen_active = True
+    hide_terminal_for_quiz()
+    stateVars.clockLabel.place_forget()
+
+    apply_font_scale()
+
+    stateVars.crt_canvas.itemconfigure("scanlines", state="normal")
+    stateVars.crt_canvas.itemconfigure(stateVars.moving_scanline, state=("normal" if stateVars.beam_enabled else "hidden"))
+
+    stateVars.bigClockTimeLabel = tk.Label(stateVars.root,
+        text="",
+        font=stateVars.clockFont,
+        bg=stateVars.background_colour,
+        fg=stateVars.foreground_colour,
+        justify="center"
+    )
+    stateVars.bigClockTimeLabel.place(relx=0.5, rely=0.45, anchor="center")
+
+    stateVars.bigClockDateLabel = tk.Label(stateVars.root,
+        text="",
+        font=stateVars.dateFont,
+        bg=stateVars.background_colour,
+        fg=stateVars.foreground_colour,
+        justify="center"
+    )
+    stateVars.bigClockDateLabel.place(relx=0.5, rely=0.58, anchor="center")
+
+    stateVars.bigClockHintLabel = tk.Label(stateVars.root,
+        text="PRESS ANY KEY TO EXIT!",
+        font=stateVars.hintFont,
+        bg=stateVars.background_colour,
+        fg=stateVars.foreground_colour,
+        justify="center"
+    )
+    stateVars.bigClockHintLabel.place(relx=0.5, rely=0.72, anchor="center")
+
+    update_big_clock_display()
+    stateVars.root.bind("<Key>", dismiss_startup_clock, add="+")
+
+def dismiss_startup_clock(event=None):
+    if not stateVars.clock_screen_active:
+        return
+
+    stateVars.clock_screen_active = False
+
+    if stateVars.big_clock_after_id is not None:
+        stateVars.root.after_cancel(stateVars.big_clock_after_id)
+        stateVars.big_clock_after_id = None
+
+    stateVars.root.unbind("<Key>")
+    
+    for widget_name in ("bigClockTimeLabel", "bigClockDateLabel", "bigClockHintLabel"):
+        widget = getattr(stateVars, widget_name, None)
+        if widget is not None:
+            widget.destroy()
+            setattr(stateVars, widget_name, None)
+
+    stateVars.titleLabel.place(x=(stateVars.rootWidth // 2), y=20, anchor="n")
+    stateVars.clockLabel.place(x=(stateVars.rootWidth - 15), y=20, anchor="ne")
+    show_terminal_from_quiz()
+    return "break"
+
+
+# Greeting window
+def greeting_window():
+    if stateVars.greet_active:
+        return
+
+    stateVars.greet_active = True
+    hide_terminal_for_quiz()
+
+    stateVars.crt_canvas.itemconfigure("scanlines", state="normal")
+    stateVars.crt_canvas.itemconfigure(stateVars.moving_scanline, state=("normal" if stateVars.beam_enabled else "hidden"))
+
+    stateVars.username = stateVars.username.upper()
+    stateVars.greet_name_label = tk.Label(stateVars.root,
+        text=f"Hello {stateVars.username}!",
+        font=stateVars.clockFont,
+        bg=stateVars.background_colour,
+        fg=stateVars.foreground_colour,
+        justify="center",
+        wraplength=(stateVars.rootWidth - 50)
+    )
+    stateVars.greet_name_label.place(relx=0.5, rely=0.40, anchor="center")
+
+    stateVars.greet_desc_label = tk.Label(stateVars.root,
+        text="Wonderful day today isn't it?\nGo touch some grass!",
+        font=stateVars.dateFont,
+        bg=stateVars.background_colour,
+        fg=stateVars.foreground_colour,
+        justify="center"
+    )
+    stateVars.greet_desc_label.place(relx=0.5, rely=0.90, anchor="center")
+
+
+    stateVars.root.bind("<Key>", dismiss_greeting_window, add="+")
+
+def dismiss_greeting_window(event=None):
+    if not stateVars.greet_active:
+        return
+
+    stateVars.greet_active = False
+    stateVars.root.unbind("<Key>")
+
+    for widget_name in ("greet_name_label", "greet_desc_label"):
+        widget = getattr(stateVars, widget_name, None)
+        if widget is not None:
+            widget.destroy()
+            setattr(stateVars, widget_name, None)
+
+    stateVars.titleLabel.place(x=(stateVars.rootWidth // 2), y=20, anchor="n")
+    stateVars.username = stateVars.username.lower()
+    stateVars.username = stateVars.username.capitalize()
+    show_terminal_from_quiz()
+    return "break"
+
+
+
+# Dynamic window resizing
+def redraw_scanlines(width, height):
+    if stateVars.crt_canvas is None:
+        return
+    stateVars.crt_canvas.delete("scanlines")
+    for y in range(0, height, 3):
+        stateVars.crt_canvas.create_line(
+            0, y, width, y,
+            fill="#001100",
+            stipple="gray50",
+            tags="scanlines"
+        )
+
+def on_resize(event):
+    if event.widget is not stateVars.root:
+        return
+
+    new_w, new_h = event.width, event.height
+    if new_w <= 1 or new_h <= 1:
+        return
+
+    stateVars.rootWidth = new_w
+    stateVars.rootHeight = new_h
+
+    if stateVars.crt_canvas is not None:
+        stateVars.crt_canvas.config(width=new_w, height=new_h)
+        redraw_scanlines(new_w, new_h)
+
+    if stateVars.titleLabel is not None:
+        stateVars.titleLabel.config(wraplength=max(100, new_w - 25))
+        stateVars.titleLabel.place(x=(new_w // 2), y=20, anchor="n")
+
+    if stateVars.clockLabel is not None and stateVars.clockLabel.winfo_manager() == "place":
+        stateVars.clockLabel.place(x=(new_w - 15), y=20, anchor="ne")
+
+    if stateVars.promptLabel is not None and stateVars.termText.winfo_manager() == "place":
+        stateVars.promptLabel.place(x=15, y=(new_h - 55))
+
+    if stateVars.termText is not None and stateVars.termText.winfo_manager() == "place":
+        stateVars.termText.place(x=15, y=80, width=max(100, new_w - 30), height=max(100, new_h - 150))
+
+    if stateVars.termEntry is not None and stateVars.termEntry.winfo_manager() == "place":
+        stateVars.termEntry.place(x=35, y=new_h - 55, width=max(100, new_w - 50), height=30)
+
+def set_fullscreen(fullscreen: bool):
+    stateVars.is_fullscreen = fullscreen
+    stateVars.root.attributes("-fullscreen", fullscreen)
+    config_manager.update_config(stateVars.config, fullscreen=fullscreen)
+
+    if not fullscreen:
+        w = getattr(stateVars, "windowed_width", 800)
+        h = getattr(stateVars, "windowed_height", 700)
+        stateVars.root.geometry(f"{w}x{h}")
+
+def toggle_window_mode():
+    if stateVars.is_fullscreen:
+        set_fullscreen(False)
+        print_term("Switched to windowed mode!\n")
+    else:
+        if stateVars.root.state() == "normal":
+            stateVars.windowed_width = stateVars.root.winfo_width()
+            stateVars.windowed_height = stateVars.root.winfo_height()
+        set_fullscreen(True)
+        print_term("Switched to windowless fullscreen.\n")
+
+def focus_terminal_entry():
+    if getattr(stateVars, "is_locked", False) or getattr(stateVars, "clock_screen_active", False):
+        return
+    if stateVars.termEntry is not None and stateVars.termEntry.winfo_manager() == "place":
+        stateVars.root.after(10, stateVars.termEntry.focus_set)
+
 
 # Command Execution
 def show_config():
@@ -873,12 +1423,49 @@ def handle_password_entry(original_command, command_bits):
         else:
             print_term("Failed To Clear Password")
 
+def handle_username_entry(original_command, command_bits):
+    action = command_bits[1].lower() if len(command_bits) >= 2 else ""
+
+    if action == "set":
+        print_to_screen = "Username Set!"
+        stateVars.termText.config(state="normal")
+        stateVars.termText.insert("end", print_to_screen)
+        stateVars.termText.config(state="disabled")
+
+        if len(command_bits) < 3 or not command_bits[2].strip():
+            print_term("Usage: username set <new_username>\n")
+            return
+
+        new_username = command_bits[2].strip()
+        if config_manager.update_config(stateVars.config, username=new_username):
+            print_term("Username Set Successfully\n")
+            stateVars.username = stateVars.config.get("username", "CRT_SYSADMIN")
+        else:
+            print_term("Failed To Set username\n")
+            stateVars.username = "CRT_SYSADMIN"
+
+    elif action == "clear":
+        stateVars.termText.config(state="normal")
+        stateVars.termText.insert("end", original_command)
+        stateVars.termText.config(state="disabled")
+
+        if config_manager.update_config(stateVars.config, username=""):
+            print_term("Username Cleared Successfully\n")
+            stateVars.username = "CRT_SYSADMIN"
+            config_manager.update_config(stateVars.config, username="CRT_SYSADMIN")
+        else:
+            print_term("Failed To Clear Username\n")
+            stateVars.username = "CRT_SYSADMIN"
+
+
+
 COMMANDS = {
-    "help": lambda: print_term("Commands: quiz, syntax, rickroll, suggest, bug, luck, clock, flicker, beam, speed, colour change, clear, about, exit, config, cls, password \n"),
-    "password": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'password '\n", "password "),        
+    "help": lambda: print_term("Commands: quiz, syntax, rickroll, bean, security, greet, secrets, randomise, suggest, bug, luck, clock, window, fullscreen, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, kill, config, cls, username, password \n"),
+    "password": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'password '\n", "password "), 
+    "username": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'username '\n", "username "),        
     "config": lambda: prompt_befores("Available Commands: show, reset \nCommands must start with 'config '\n", "config "),
     "config show": show_config,
-    "config reset": lambda: run_with_a_message("Config reset with defaults\n", lambda: config_manager.reset_default_config()),
+    "config reset": lambda: reset_app_config(),
     "quiz": lambda: prompt_befores("Available Commands: player, question, start, preface, keys, about \nCommands must start with 'quiz '\n", "quiz "),
     "quiz preface": preface_quiz,
     "quiz keys": lambda: print_term("Quiz Key Bindings:\n- 'y': Correct\n- 'i': Incorrect\n- 'p': Skip\n- 'q': Last Chance\n- 'n': Next\n"),
@@ -901,23 +1488,50 @@ COMMANDS = {
     "cls": clear_term,
     "about": lambda: run_with_a_message("CRT-MultiApp!\n", lambda: openMePages()),
     "exit": lambda: stateVars.root.destroy(),
+    "kill": lambda: run_kill_command(),
+    # Fun/Secret Commands - no looking!
+    "bean": lambda: run_with_a_message("BEAN!!!!\n", lambda: bean()),
+    "sus": lambda: run_with_a_message("AMOGNUS!!!!\n", lambda: mogus()),
+    "mogus": lambda: run_with_a_message("SSUUSS!!!!\n", lambda: mogus()),
+    "security": lambda: run_with_a_message("", lambda: fakeAccess()),
+    "secrets": lambda: run_with_a_message("Secrets mode toggled...", lambda: toggle_secrets()),
+    "dev": lambda: run_with_a_message("", lambda: dev()),
+    "cd": lambda: run_with_a_message("", lambda: cd()),
+    "dir": lambda: run_with_a_message("", lambda: dir()),
+    "test": lambda: run_with_a_message("", lambda: test()),
+    "sins": lambda: run_with_a_message("", lambda: sins()),
+    "ai": lambda: run_with_a_message("", lambda: ai()),
+    "socrets": lambda: run_with_a_message("", lambda: print_term("That is not how you spell secrets...\n")),
+    "socrates": lambda: run_with_a_message("", lambda: socrates()),
+    "gamer": lambda: run_with_a_message("", lambda: gamer()),
+    "greet": lambda: run_with_a_message(f"Hello {stateVars.username}\n", lambda: greeting_window()),
+    "undoMistakes": lambda: run_with_a_message("Try to undo the mistakes...\n", lambda: undo_my_mistakes()),
+    "scramble": lambda: run_with_a_message("\n", lambda: scramble()),
+    "spillTheBeans": lambda: run_with_a_message("Okay, go ahead... if you really want to help\n", lambda: spillTheBeans()),
     # Customisation
     "clock": lambda: prompt_befores("Available commands: show, hide\n", "clock "),
     "clock show": lambda: run_with_a_message("Showing clock\n", lambda: stateVars.clockLabel.place(x=(stateVars.rootWidth - 15), y=20, anchor="ne")), 
     "clock hide": lambda: run_with_a_message("Hiding clock\n", lambda: stateVars.clockLabel.place_forget()),
     "flicker": lambda: prompt_befores("Available commands: start, stop\n", "flicker "),
-    "flicker start": lambda: run_with_a_message("Flickering started\n", lambda: apply_crt_flicker()), 
-    "flicker stop": lambda: run_with_a_message("Flickering stopped\n", lambda: stop_crt_flicker()),
+    "flicker start": lambda: run_with_a_message("Flickering started\n", lambda: set_flicker(True)), 
+    "flicker stop": lambda: run_with_a_message("Flickering stopped\n", lambda: set_flicker(False)),
     "beam": lambda: prompt_befores("Available commands: start, stop\n", "beam "),
-    "beam start": lambda: run_with_a_message("Beaming\n", lambda: stateVars.crt_canvas.itemconfigure(stateVars.moving_scanline, state="normal")), 
-    "beam stop": lambda: run_with_a_message("Beam stopped\n", lambda: stateVars.crt_canvas.itemconfigure(stateVars.moving_scanline, state="hidden")),
+    "beam start": lambda: run_with_a_message("Beaming\n", lambda: set_beam(True)), 
+    "beam stop": lambda: run_with_a_message("Beam stopped\n", lambda: set_beam(False)),
     "speed": lambda: prompt_befores("Available commands: fast, default, slow, custom\n", "speed "),
     "speed fast": lambda: run_with_a_message("Speed set to fast (10ms)\n", lambda: set_speed(10)), 
     "speed default": lambda: run_with_a_message("Speed set to default (25ms)\n", lambda: set_speed(25)),
     "speed slow": lambda: run_with_a_message("Speed set to slow (45ms)\n", lambda: set_speed(45)),
     "speed custom": lambda: prompt_custom_speed(),
     "colour": lambda: prompt_befores("Unknown command 'colour', maybe you meant 'colour change'\n", "colour change"),
-    "colour change": lambda: change_colour(),
+    "colour change": lambda: run_with_a_message("You could also add a colour after this command to set that colour. Pick from  'green', 'red', 'blue' 'turquoise', 'yellow', 'magenta' or 'gray'\n", lambda: change_colour()),
+    "window": toggle_window_mode,
+    "fullscreen": toggle_window_mode,
+    "bigclock": lambda: run_with_a_message("\n", lambda: show_startup_clock_screen()),
+    "font": lambda: prompt_befores("Available commands: bigger, smaller\n", "font "),
+    "font bigger": lambda: run_with_a_message("Scaling up by 10%\n", lambda: scale_fonts(1.1)),
+    "font smaller": lambda: run_with_a_message("Scaling down by 10%\n", lambda: scale_fonts(0.9)),
+    "randomise": lambda: run_with_a_message("Randomised settings!\n", lambda: randomise_settings()),
 }
 
 def execute_command(e=None):
@@ -943,6 +1557,18 @@ def execute_command(e=None):
         handle_password_entry(original_command, command_parts)
         return
 
+    is_username_set = (len(command_parts) >= 2 and command_parts[0].lower() == "username" and command_parts[1].lower() == "set")
+
+    if not is_username_set:
+        save_entered_command(original_command)
+
+    if is_username_set or raw_cmd in ("username clear", "usernameclear"):
+        if raw_cmd == "usernameclear":
+            command_parts = ["username", "clear"]
+        handle_username_entry(original_command, command_parts)
+        return
+
+
     stateVars.termText.config(state="normal")
     stateVars.termText.insert("end", f"{raw_cmd}\n" if stateVars.quiz_setup_step > 0 else raw_cmd)
     stateVars.termText.config(state="disabled")
@@ -956,17 +1582,22 @@ def execute_command(e=None):
         return
 
     for cmd in (c.strip() for c in raw_cmd.split("&&") if c.strip()):
+        if cmd.startswith("colour change "):
+            chosen_colour = cmd.removeprefix("colour change ").strip()
+            apply_colour_preset(chosen_colour)
+            continue
+
         action = COMMANDS.get(cmd)
         if action:
             action()
         else:
-            print_term(f"Unknown command: '{cmd}'. Type 'help'.\n")
-            break
-    
+            print_term(f"Unknown command: '{cmd}'. Type 'help' for a list of commands.\n")
 
 
-# This file cannot be run, it is a Python (.py) file with all of the functions that assists main.py working in CRT-MultiApp.
+
+# This file cannot be ran, it is a Python (.py) file with all of the functions that assists main.py working in CRT-MultiApp.
 # This is not a module on PyPI (Python Package Index) eitherm it is only a module that contains the definitions necessary for the main function of CRT-MultiApp's main.py file to work.
 # If you have stumbled across this file somehow and it is not in the same directory as main.py for CRT-MultiApp, then go to:
 # https://github.com/sadgituser/CRT-MultiApp
 # and download the executable from the releases page
+

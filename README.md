@@ -45,6 +45,8 @@ There are also some other important keybinds (_QUIZ MODE_) that you will need to
 
 In _quiz mode_, 'Last Chance' can be manually triggered. 'Last Chance' allows for the player to survive through an incorrect question and not be eliminated. If it is manually triggered, then the player will still have the same question, but have 5 seconds extra time!
 
+You have a plethora of features, such as **_BEAN_**, changing screen colours, persistent settings, adjusting the effects of the CRT screen, a startup screen with a clock etc.
+
 An issue that I have not covered is having players of the same name! (_Quiz mode_) Ensure that players all have different names!
 
 Check out my GitHub [here](https://github.com/sadgituser) and my [Etsy Shop](https://theprintedcraftuk.etsy.com)!
@@ -64,7 +66,7 @@ If you want to change this code, then make sure that you update stateVars.py (wh
 
 <p align="center">
 
-[Hackclub Assets](https://hackclub.com/brand) & [Music Assets](https://pixabay.com/sound-effects/technology-noisy-computer-hum-34737/) & Terra Fox was snipped and edited from the [Terra](terra.hackclub.com) website! Check it out along with other [HC](https://hackclub.com) projects!
+[Hackclub Assets](https://hackclub.com/brand) & [Music Assets](https://pixabay.com/sound-effects/technology-noisy-computer-hum-34737/) & [BEAN ASSET](https://www.grubstreet.com/2020/04/adam-platt-on-beans.html) & Terra Fox was snipped and edited from the [Terra](terra.hackclub.com) website! Check it out along with other [HC](https://hackclub.com) projects!
 
 Made for the [Hackclub Terra](https://terra.hackclub.com) project (originally) for [Hackclub](https://hackclub.com).
 The project had started out on Terra, but is now on _[Phantom](https://phantom.hackclub.com)_
