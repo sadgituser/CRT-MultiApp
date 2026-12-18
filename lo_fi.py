@@ -4,14 +4,14 @@ import webbrowser
 import random
 import time
 import os
-from PIL import Image, ImageTk
+from PIL import Image, ImageTk, ImageSequence
 os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = "hide"
 import pygame
 import stateVars
 import config_manager
 import quiz_defs
 
-# stateVars variables: lofi_active, lofi_wave, lofi_label, lofi_quit, lofi_pause, lofi_song1
+# stateVars variables: lofi_active, lofi_wave, lofi_wave_delay, lofi_label, lofi_quit, lofi_pause, lofi_song1
 
 def load_lofi_music(songVar):
     try:
@@ -24,9 +24,20 @@ def load_lofi_music(songVar):
 
 def stop_lofi_music():
     try:
+        pygame.mixer.music.stop()
         pygame.mixer.music.unload()
     except Exception as e:
         messagebox.showerror("Music Fail", f"Failed to load background music: {str(e)}")
+
+def toggle_pause():
+    if stateVars.lofi_ispaused:
+        stateVars.is_paused = False
+        pygame.mixer.music.unpause()
+        stateVars.lofi_pause.configure(text="PAUSE MUSIC")
+    else:
+        stateVars.lofi_ispaused = True
+        pygame.mixer.music.pause()
+        stateVars.lofi_pause.configure(text="UNPAUSE MUSIC")
 
 
 def lofi_window():
@@ -52,32 +63,54 @@ def lofi_window():
     )
     stateVars.lofi_label.place(relx=0.5, rely=0.17, anchor="center")
 
+    stateVars.lofi_wave = tk.Label(stateVars.root, bg=stateVars.background_colour, borderwidth=0)
+    stateVars.lofi_wave.place(relx=0.5, rely=0.5, anchor="center")
+    quiz_defs.start_gif("lofi_wave", stateVars.lofi_wave, "lofi_wave.gif", base_size=(300, 300))
 
-    stateVars.root.bind("<q>", dismiss_lofi_window, add="+")    
+
+    stateVars.lofi_quit = tk.Button(stateVars.root,
+        text="QUIT LOFI",
+        font=stateVars.descFont,
+        bg=stateVars.background_colour,
+        fg="#FF0000",
+        relief="solid",
+        command=dismiss_lofi_window
+    )
+    stateVars.lofi_quit.place(relx=0.25, rely=0.85, anchor="center")
+
+    stateVars.lofi_pause = tk.Button(stateVars.root,
+        text="PAUSE LOFI",
+        font=stateVars.descFont,
+        bg=stateVars.background_colour,
+        fg="#00FF00",
+        relief="solid",
+        command=toggle_pause,
+    )
+    stateVars.lofi_pause.place(relx=0.75, rely=0.85, anchor="center")
 
 
+    stateVars.root.bind("<q>", dismiss_lofi_window, add="+")
 
 
 def dismiss_lofi_window(event=None):
-    if not stateVars.greet_active:
+    if not stateVars.lofi_active:
         return
 
-    stateVars.greet_active = False
+    stateVars.lofi_active = False
     stateVars.root.unbind("<q>")
 
-    for widget_name in ("lofi_wave", "lofi_quit", "lofi_pause"):
+    quiz_defs.stop_gif("lofi_wave")
+
+    for widget_name in ("lofi_label", "lofi_wave", "lofi_quit", "lofi_pause"):
         widget = getattr(stateVars, widget_name, None)
         if widget is not None:
             widget.destroy()
             setattr(stateVars, widget_name, None)
 
-
+    stop_lofi_music()
+    quiz_defs.bg_music_load()
     stateVars.titleLabel.place(x=(stateVars.rootWidth // 2), y=20, anchor="n")
     quiz_defs.show_terminal_from_quiz()
     return "break"
-
-
-
-
 
 

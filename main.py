@@ -8,7 +8,7 @@ import random
 import time
 os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = "hide"
 import pygame
-from PIL import Image, ImageTk
+from PIL import Image, ImageTk, ImageSequence
 import stateVars
 import quiz_defs
 import config_manager

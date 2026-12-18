@@ -4,7 +4,7 @@ import webbrowser
 import random
 import time
 import os
-from PIL import Image, ImageTk
+from PIL import Image, ImageTk, ImageSequence
 import stateVars
 import config_manager
 import lo_fi
@@ -249,6 +249,8 @@ def apply_font_scale():
         stateVars.rootWidth = new_w
         stateVars.rootHeight = new_h
         stateVars.root.geometry(f"{new_w}x{new_h}")
+
+    rescale_active_gifs()
 
 def scale_fonts(scale):
     new_scale = round(max(0.4, min(3.0, stateVars.font_scale * scale)), 2)
@@ -1352,6 +1354,8 @@ def on_resize(event):
     if stateVars.termEntry is not None and stateVars.termEntry.winfo_manager() == "place":
         stateVars.termEntry.place(x=35, y=new_h - 55, width=max(100, new_w - 50), height=30)
 
+    rescale_active_gifs()
+
 def set_fullscreen(fullscreen: bool):
     stateVars.is_fullscreen = fullscreen
     stateVars.root.attributes("-fullscreen", fullscreen)
@@ -1474,6 +1478,90 @@ def mixer_music_unload():
         pygame.mixer.music.unload()
     except Exception as e:
         messagebox.showerror("Music Fail", f"Failed to load background music: {str(e)}")
+
+# GIF Stuff
+def build_scaled_gif_frames(pil_frames, base_size):
+    win_ratio = min(
+        stateVars.rootWidth / stateVars.BASE_ROOT_WIDTH,
+        stateVars.rootHeight / stateVars.BASE_ROOT_HEIGHT
+    )
+    total_scale = max(0.2, stateVars.font_scale * win_ratio)
+    new_w = max(1, round(base_size[0] * total_scale))
+    new_h = max(1, round(base_size[1] * total_scale))
+
+    return [
+        ImageTk.PhotoImage(frame.resize((new_w, new_h), Image.LANCZOS))
+        for frame in pil_frames
+    ]
+
+def start_gif(gif_id, label_widget, filename, base_size=None):
+    """Loads, scales, and animates a GIF on any tk.Label."""
+    stop_gif(gif_id)
+
+    try:
+        gif_path = resource_path(filename)
+        img = Image.open(gif_path)
+
+        # Convert frames to RGBA so resizing works cleanly across all GIF palettes
+        pil_frames = [frame.copy().convert("RGBA") for frame in ImageSequence.Iterator(img)]
+        if not pil_frames:
+            return
+
+        if base_size is None:
+            base_size = img.size
+
+        tk_frames = build_scaled_gif_frames(pil_frames, base_size)
+        delay = img.info.get("duration", 100)
+        if delay <= 0:
+            delay = 100
+
+        stateVars.active_gifs[gif_id] = {
+            "label": label_widget,
+            "pil_frames": pil_frames,
+            "tk_frames": tk_frames,
+            "base_size": base_size,
+            "delay": delay,
+            "index": 0,
+            "after_id": None
+        }
+
+        def animate():
+            gif_data = stateVars.active_gifs.get(gif_id)
+            if not gif_data or not gif_data["label"].winfo_exists():
+                stop_gif(gif_id)
+                return
+
+            frames = gif_data["tk_frames"]
+            idx = gif_data["index"] % len(frames)
+            gif_data["label"].config(image=frames[idx])
+            gif_data["index"] = (idx + 1) % len(frames)
+            gif_data["after_id"] = stateVars.root.after(gif_data["delay"], animate)
+
+        animate()
+    except Exception as e:
+        print_term(f"Failed to load GIF '{filename}': {e}\n")
+
+def stop_gif(gif_id):
+    """Stops the animation loop and clears memory for a specific GIF."""
+    gif_data = stateVars.active_gifs.pop(gif_id, None)
+    if gif_data and gif_data.get("after_id") is not None:
+        stateVars.root.after_cancel(gif_data["after_id"])
+
+def rescale_active_gifs():
+    """Rebuilds frames for all currently playing GIFs to match new font/window scale."""
+    for gif_id, gif_data in list(stateVars.active_gifs.items()):
+        label = gif_data.get("label")
+        if label is None or not label.winfo_exists():
+            stop_gif(gif_id)
+            continue
+
+        gif_data["tk_frames"] = build_scaled_gif_frames(
+            gif_data["pil_frames"],
+            gif_data["base_size"]
+        )
+        idx = gif_data["index"] % len(gif_data["tk_frames"])
+        label.config(image=gif_data["tk_frames"][idx])
+
 
 
 COMMANDS = {
