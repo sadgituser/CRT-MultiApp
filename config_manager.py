@@ -42,6 +42,8 @@ DEFAULT_CONFIG = {
     "font_scale": 1.0,
     "secrets": False,
     "username": "CRT_SYSADMIN",
+    "rootWidth": 800,
+    "rootHeight": 700,
     "command_history_1": "",
     "command_history_2": "",
     "command_history_3": "",

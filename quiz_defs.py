@@ -191,6 +191,8 @@ def reset_app_config():
     stateVars.command_history = []
     stateVars.history_index = 0
     stateVars.secrets_enabled = False
+    stateVars.rootWidth = 800
+    stateVars.rootHeight = 700
     stateVars.username = "CRT_SYSADMIN"
     set_flicker(stateVars.config.get("flicker_enabled", True))
     set_beam(stateVars.config.get("beam_enabled", True))
@@ -281,10 +283,9 @@ def randomise_settings():
 def run_kill_command():
     reset_app_config()
     apply_colour_preset("red")
-    stateVars.root.destroy()
+    stateVars.root.after(5000, stateVars.root.destroy)
 
 # Secrets
-
 def bean():
     beanPopup = tk.Toplevel(stateVars.root)
     beanPopup.title("BEAN!")
@@ -467,6 +468,63 @@ def spillTheBeans():
         return
 
     webbrowser.open_new("https://store.steampowered.com/wishlist/profiles/76561199551605921/")
+
+def hackclub():
+    hackPopup = tk.Toplevel(stateVars.root)
+    hackPopup.title("H8XX0R")
+    hackPopup.geometry("300x300+50+50")
+    hackPopup.resizable(False, False)
+    hackPopup.overrideredirect(True)
+    hackPopup.focus_set()
+    try:
+        hackPopup.iconbitmap(resource_path(stateVars.app_icon))
+    except Exception:
+        pass
+
+    try:
+        hackImage = resource_path(stateVars.hack_icon)
+        img = Image.open(hackImage)
+        img = img.resize((300, 300), Image.LANCZOS)
+        photo = ImageTk.PhotoImage(img)
+        label = tk.Label(hackPopup, image=photo, bg=stateVars.background_colour)
+        label.image = photo
+        hackPopup.photo = photo
+    except Exception:
+        label = tk.Label(hackPopup, text="haxxers", bg=stateVars.background_colour, font=stateVars.titleFont)
+
+    label.pack(fill="both", expand=True)
+
+    hackPopup.bind("<Escape>", lambda e: hackPopup.destroy())
+    hackPopup.bind("q", lambda e: hackPopup.destroy())
+
+def christmas():
+    # Ensure to add photo8.png
+    xmasPopup = tk.Toplevel(stateVars.root)
+    xmasPopup.title("MERRY CHRISTMAS!")
+    xmasPopup.geometry("300x300+50+50")
+    xmasPopup.resizable(False, False)
+    xmasPopup.overrideredirect(True)
+    xmasPopup.focus_set()
+    try:
+        xmasPopup.iconbitmap(resource_path(stateVars.app_icon))
+    except Exception:
+        pass
+
+    try:
+        xmasImage = resource_path(stateVars.christmas_icon)
+        img = Image.open(xmasImage)
+        img = img.resize((300, 300), Image.LANCZOS)
+        photo = ImageTk.PhotoImage(img)
+        label = tk.Label(xmasPopup, image=photo, bg=stateVars.background_colour)
+        label.image = photo
+        xmasPopup.photo = photo
+    except Exception:
+        label = tk.Label(xmasPopup, text="merry christmas", bg=stateVars.background_colour, font=stateVars.titleFont)
+
+    label.pack(fill="both", expand=True)
+
+    xmasPopup.bind("<Escape>", lambda e: xmasPopup.destroy())
+    xmasPopup.bind("q", lambda e: xmasPopup.destroy())
 
 
 # Gamble
@@ -1356,6 +1414,9 @@ def on_resize(event):
 
     rescale_active_gifs()
 
+    config_manager.update_config(stateVars.config, rootWidth=stateVars.rootWidth)
+    config_manager.update_config(stateVars.config, rootHeight=stateVars.rootHeight)
+
 def set_fullscreen(fullscreen: bool):
     stateVars.is_fullscreen = fullscreen
     stateVars.root.attributes("-fullscreen", fullscreen)
@@ -1599,6 +1660,7 @@ COMMANDS = {
     "bean": lambda: run_with_a_message("BEAN!!!!\n", lambda: bean()),
     "sus": lambda: run_with_a_message("AMOGNUS!!!!\n", lambda: mogus()),
     "mogus": lambda: run_with_a_message("SSUUSS!!!!\n", lambda: mogus()),
+    "hackclub": lambda: run_with_a_message("HAXX0R\n", lambda: hackclub()),
     "security": lambda: run_with_a_message("", lambda: fakeAccess()),
     "secrets": lambda: run_with_a_message("Secrets mode toggled...", lambda: toggle_secrets()),
     "dev": lambda: run_with_a_message("", lambda: dev()),

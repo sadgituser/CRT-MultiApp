@@ -113,4 +113,3 @@ def dismiss_lofi_window(event=None):
     quiz_defs.show_terminal_from_quiz()
     return "break"
 
-

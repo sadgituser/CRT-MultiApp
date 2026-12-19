@@ -84,6 +84,8 @@ The project had started out on Terra, but is now on _[Phantom](https://phantom.h
 
 <img src="/Assets/photo4.png" width="100" height="100" alt="Hackclub Phantom Logo... ooooohhh scary">          
 
-<img src="/Assets/photo2.png" width="100" height="100" alt="Hackclub Terra Fox, old...]">
+<img src="/Assets/photo2.png" width="100" height="100" alt="Hackclub Terra Fox, old project...]">
+
+<img src="/Assets/photo7.png" width="100" height="100" alt="Hackclub icon!]">
 
 </p>
