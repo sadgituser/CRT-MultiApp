@@ -69,6 +69,7 @@ lofi_active = False
 lofi_label = None
 lofi_wave = None
 lofi_quit = None
+lofi_next = None
 lofi_pause = None
 lofi_ispaused = False
 lofi_song1 = "lofi_song1.mp3"

@@ -1275,7 +1275,7 @@ def show_startup_clock_screen():
         fg=stateVars.foreground_colour,
         justify="center"
     )
-    stateVars.bigClockDateLabel.place(relx=0.5, rely=0.58, anchor="center")
+    stateVars.bigClockDateLabel.place(relx=0.5, rely=0.6, anchor="center")
 
     stateVars.bigClockHintLabel = tk.Label(stateVars.root,
         text="PRESS ANY KEY TO EXIT!",
@@ -1568,8 +1568,12 @@ def start_gif(gif_id, label_widget, filename, base_size=None):
         if not pil_frames:
             return
 
+        original_w, original_h = img.size
         if base_size is None:
-            base_size = img.size
+            base_size = (original_w, original_h)
+        elif isinstance(base_size, (int, float)):
+            aspect_ratio = original_h / original_w
+            base_size = (int(base_size), max(1, round(base_size * aspect_ratio)))
 
         tk_frames = build_scaled_gif_frames(pil_frames, base_size)
         delay = img.info.get("duration", 100)
@@ -1583,24 +1587,76 @@ def start_gif(gif_id, label_widget, filename, base_size=None):
             "base_size": base_size,
             "delay": delay,
             "index": 0,
-            "after_id": None
+            "after_id": None,
+            "paused": False,
         }
 
-        def animate():
-            gif_data = stateVars.active_gifs.get(gif_id)
-            if not gif_data or not gif_data["label"].winfo_exists():
-                stop_gif(gif_id)
-                return
-
-            frames = gif_data["tk_frames"]
-            idx = gif_data["index"] % len(frames)
-            gif_data["label"].config(image=frames[idx])
-            gif_data["index"] = (idx + 1) % len(frames)
-            gif_data["after_id"] = stateVars.root.after(gif_data["delay"], animate)
-
-        animate()
+        schedule_gif_frame(gif_id)
     except Exception as e:
-        print_term(f"Failed to load GIF '{filename}': {e}\n")
+        print_term(f"Failed to load gif '{filename}': {str(e)}\n")
+
+def schedule_gif_frame(gif_id):
+    """Displays current frame and schedules next if not paused"""
+    gif_data = stateVars.active_gifs.get(gif_id)
+    if not gif_data or gif_data.get("paused"):
+        return
+
+    label = gif_data.get("label")
+    if label is not None or not label.winfo_exists():
+        stop_gif(gif_id)
+        return
+
+    frames = gif_data["tk_frames"]
+    idx = gif_data["index"] % len(frames)
+    label.config(image=frames[idx])
+
+    gif_data["after_id"] = stateVars.root.after(
+        gif_data["delay"],
+        lambda: advance_gif_frame(gif_id)
+    )
+
+def advance_gif_frame(gif_id):
+    """Moves to next gif frame and renders"""
+    gif_data = stateVars.active_gifs.get(gif_id)
+    if not gif_data or gif_data.get("paused"):
+        return
+
+    gif_data["index"] = (gif_data["index"] + 1) % len(gif_data["tk_frames"])
+    schedule_gif_frame(gif_id)
+
+def pause_gif(gif_id):
+    """Freezes gif on current frame"""
+    gif_data = stateVars.active_gifs.get(gif_id)
+    if not gif_data or gif_data.get("paused"):
+        return
+
+    gif_data["paused"] = True
+    if gif_data.get("after_is") is not None:
+        stateVars.root.after_cancel(gif_data["after_id"])
+        gif_data["after_id"] = None
+
+def resume_gif(gif_id):
+    """Resumes gif from frame"""
+    gif_data = stateVars.active_gifs.get(gif_id)
+    if not gif_data or not gif_data.get("paused"):
+        return
+
+    gif_data["paused"] = False
+    advance_gif_frame(gif_id)
+
+def toggle_gif_pause(gif_id):
+    """Toggles between paused an unpaused gif, returns True if paused"""
+    gif_data = stateVars.active_gifs.get(gif_id)
+    if not gif_data:
+        return False
+
+    if gif_data.get("paused"):
+        resume_gif(gif_id)
+        return False
+    else:
+        pause_gif(gif_id)
+        return True
+
 
 def stop_gif(gif_id):
     """Stops the animation loop and clears memory for a specific GIF."""
@@ -1658,6 +1714,7 @@ COMMANDS = {
     # Fun/Secret Commands - no looking!
     "lofi": lambda: run_with_a_message("Chilling and relaxing...\n", lambda: lo_fi.lofi_window()),
     "bean": lambda: run_with_a_message("BEAN!!!!\n", lambda: bean()),
+    "christmas": lambda: run_with_a_message("Merry Christmas Everyone!\n", lambda: christmas()),
     "sus": lambda: run_with_a_message("AMOGNUS!!!!\n", lambda: mogus()),
     "mogus": lambda: run_with_a_message("SSUUSS!!!!\n", lambda: mogus()),
     "hackclub": lambda: run_with_a_message("HAXX0R\n", lambda: hackclub()),

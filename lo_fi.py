@@ -11,7 +11,6 @@ import stateVars
 import config_manager
 import quiz_defs
 
-# stateVars variables: lofi_active, lofi_wave, lofi_wave_delay, lofi_label, lofi_quit, lofi_pause, lofi_song1
 
 def load_lofi_music(songVar):
     try:
@@ -30,6 +29,7 @@ def stop_lofi_music():
         messagebox.showerror("Music Fail", f"Failed to load background music: {str(e)}")
 
 def toggle_pause():
+    quiz_defs.toggle_gif_pause("lofi_wave")
     if stateVars.lofi_ispaused:
         stateVars.is_paused = False
         pygame.mixer.music.unpause()
@@ -38,6 +38,12 @@ def toggle_pause():
         stateVars.lofi_ispaused = True
         pygame.mixer.music.pause()
         stateVars.lofi_pause.configure(text="UNPAUSE MUSIC")
+
+
+def next_track():
+    pass
+
+
 
 
 def lofi_window():
@@ -78,11 +84,21 @@ def lofi_window():
     )
     stateVars.lofi_quit.place(relx=0.25, rely=0.85, anchor="center")
 
+    stateVars.lofi_next = tk.Button(stateVars.root,
+        text="NEXT TRACK",
+        font=stateVars.descFont,
+        bg=stateVars.background_colour,
+        fg=stateVars.foreground_colour,
+        relief="solid",
+        command=next_track,
+    )
+    stateVars.lofi_next.place(relx=0.5, rely=0.85, anchor="center")
+
     stateVars.lofi_pause = tk.Button(stateVars.root,
         text="PAUSE LOFI",
         font=stateVars.descFont,
         bg=stateVars.background_colour,
-        fg="#00FF00",
+        fg=stateVars.foreground_colour,
         relief="solid",
         command=toggle_pause,
     )
@@ -90,6 +106,7 @@ def lofi_window():
 
 
     stateVars.root.bind("<q>", dismiss_lofi_window, add="+")
+    stateVars.root.bind("<space>", toggle_pause, add="+")
 
 
 def dismiss_lofi_window(event=None):
@@ -98,6 +115,7 @@ def dismiss_lofi_window(event=None):
 
     stateVars.lofi_active = False
     stateVars.root.unbind("<q>")
+    stateVars.root.unbind("<space>")
 
     quiz_defs.stop_gif("lofi_wave")
 
