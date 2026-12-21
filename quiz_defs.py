@@ -5,9 +5,6 @@ import random
 import time
 import os
 from PIL import Image, ImageTk, ImageSequence
-import stateVars
-import config_manager
-import lo_fi
 os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = "hide"
 import pygame
 
@@ -21,6 +18,9 @@ def resource_path(relative_path):
         base_path = os.path.dirname(__file__)
     return os.path.join(base_path, "Assets", relative_path)
 
+import lo_fi
+import stateVars
+import config_manager
 
 # Command History Management
 def load_saved_history():
@@ -1602,7 +1602,7 @@ def schedule_gif_frame(gif_id):
         return
 
     label = gif_data.get("label")
-    if label is not None or not label.winfo_exists():
+    if label is None or not label.winfo_exists():
         stop_gif(gif_id)
         return
 
@@ -1631,7 +1631,7 @@ def pause_gif(gif_id):
         return
 
     gif_data["paused"] = True
-    if gif_data.get("after_is") is not None:
+    if gif_data.get("after_id") is not None:
         stateVars.root.after_cancel(gif_data["after_id"])
         gif_data["after_id"] = None
 
