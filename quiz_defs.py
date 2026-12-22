@@ -193,6 +193,8 @@ def reset_app_config():
     stateVars.secrets_enabled = False
     stateVars.rootWidth = 800
     stateVars.rootHeight = 700
+    stateVars.windowed_width = 800
+    stateVars.windowed_height = 700
     stateVars.username = "CRT_SYSADMIN"
     set_flicker(stateVars.config.get("flicker_enabled", True))
     set_beam(stateVars.config.get("beam_enabled", True))
@@ -1367,7 +1369,6 @@ def dismiss_greeting_window(event=None):
     return "break"
 
 
-
 # Dynamic window resizing
 def redraw_scanlines(width, height):
     if stateVars.crt_canvas is None:
@@ -1414,8 +1415,7 @@ def on_resize(event):
 
     rescale_active_gifs()
 
-    config_manager.update_config(stateVars.config, rootWidth=stateVars.rootWidth)
-    config_manager.update_config(stateVars.config, rootHeight=stateVars.rootHeight)
+    config_manager.update_config(stateVars.config, rootWidth=stateVars.rootWidth, rootHeight=stateVars.rootHeight)
 
 def set_fullscreen(fullscreen: bool):
     stateVars.is_fullscreen = fullscreen
@@ -1423,8 +1423,10 @@ def set_fullscreen(fullscreen: bool):
     config_manager.update_config(stateVars.config, fullscreen=fullscreen)
 
     if not fullscreen:
-        w = getattr(stateVars, "windowed_width", 800)
-        h = getattr(stateVars, "windowed_height", 700)
+        w = stateVars.config.get("rootWidth", getattr(stateVars, "windowed_width", 800))
+        h = stateVars.config.get("rootHeight", getattr(stateVars, "windowed_height", 700))
+        stateVars.windowed_width = w
+        stateVars.windowed_height = h
         stateVars.root.geometry(f"{w}x{h}")
 
 def toggle_window_mode():
@@ -1656,7 +1658,6 @@ def toggle_gif_pause(gif_id):
     else:
         pause_gif(gif_id)
         return True
-
 
 def stop_gif(gif_id):
     """Stops the animation loop and clears memory for a specific GIF."""

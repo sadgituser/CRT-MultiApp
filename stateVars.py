@@ -95,6 +95,7 @@ locked_font = None
 clockFont = None
 dateFont = None
 hintFont = None
+biggerButtonFont = None
 BASE_FONT_SIZES = {
     "titleFont": 28,
     "descFont": 14,
@@ -107,7 +108,8 @@ BASE_FONT_SIZES = {
     "locked_font": 12,
     "clockFont": 96,
     "dateFont": 22,
-    "hintFont": 14
+    "hintFont": 14,
+    "biggerButtonFfont": 20,
 }
 
 # Colours

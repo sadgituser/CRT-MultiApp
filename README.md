@@ -27,6 +27,8 @@ The **projected** OS versions will be:
 
 ![App Screenshot](/Assets/app_screenshotpng.png)
 
+![Lofi Screenshot](/Assets/lofi_screenshot.png)
+
 </p>
 
 <p align="center">
@@ -47,6 +49,8 @@ In _quiz mode_, 'Last Chance' can be manually triggered. 'Last Chance' allows fo
 
 You have a plethora of features, such as **_BEAN_**, changing screen colours, persistent settings, adjusting the effects of the CRT screen, a startup screen with a clock etc.
 
+There is also a _**LOFI MUSIC PLAYER**_ with songs courtesy of [Chosic.com](https://www.chosic.com/free-music/chill/) (more music links at bottom of README).
+
 An issue that I have not covered is having players of the same name! (_Quiz mode_) Ensure that players all have different names!
 
 Check out my GitHub [here](https://github.com/sadgituser) and my [Etsy Shop](https://theprintedcraftuk.etsy.com)!
@@ -54,7 +58,7 @@ Check out my GitHub [here](https://github.com/sadgituser) and my [Etsy Shop](htt
 If you want to make an issue, then you can go to [Bug Report](https://github.com/sadgituser/Python-Quiz/issues/new?template=bug_report.md) or to [Feature Suggest](https://github.com/sadgituser/Python-Quiz/issues/new?template=suggest_feature.md)!
 
 
-If you want to change this code, then make sure that you update stateVars.py (which contains all of the variables needed for main.py and quiz_defs.py) and quiz_defs.py (which contains all of the definitions/functions needed for the main window, CRT functionality and quiz functionality to work)!
+If you want to change this code, then make sure that you update stateVars.py (which contains all of the variables needed for main.py and quiz_defs.py) and quiz_defs.py (which contains all of the definitions/functions needed for the main window, CRT functionality and quiz functionality to work) and create a pull request!
 
 </p>
 
@@ -71,9 +75,9 @@ If you want to change this code, then make sure that you update stateVars.py (wh
 Made for the [Hackclub Terra](https://terra.hackclub.com) project (originally) for [Hackclub](https://hackclub.com).
 The project had started out on Terra, but is now on _[Phantom](https://phantom.hackclub.com)_
 
-[Computer Hum](https://pixabay.com/sound-effects/technology-noisy-computer-hum-34737/) & [Lofi 1](https://www.chosic.com/free-music/all/)
+[Computer Hum](https://pixabay.com/sound-effects/technology-noisy-computer-hum-34737/) & [Lofi Music courtesy of Chosic.com](https://www.chosic.com/free-music/chill/)
 
-[THE LICENSE](LICENSE)
+[THE MIT LICENSE](LICENSE)
 
 </p>
 

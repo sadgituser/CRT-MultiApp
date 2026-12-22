@@ -34,6 +34,10 @@ app_icon = quiz_defs.resource_path("app-icon.ico")
 # Music (initialise)
 pygame.mixer.init()
 
+stateVars.rootWidth = stateVars.config.get("rootWidth", stateVars.rootWidth)
+stateVars.rootHeight = stateVars.config.get("rootHeight", stateVars.rootHeight)
+stateVars.windowed_width = stateVars.rootWidth
+stateVars.windowed_height = stateVars.rootHeight
 
 # Initialise main window
 stateVars.root=tk.Tk()
@@ -75,6 +79,7 @@ clockFont = font.Font(family=stateVars.mainFontFamily, size=96, weight="bold")
 dateFont = font.Font(family=stateVars.mainFontFamily, size=22)
 hintFont = font.Font(family=stateVars.mainFontFamily, size=14)
 nameFont = font.Font(family=stateVars.mainFontFamily, size=64, weight="bold")
+biggerButtonFont = font.Font(family=stateVars.mainFontFamily, size=20, weight="bold")
 
 stateVars.titleFont = titleFont
 stateVars.playerFont = playerFont
@@ -88,7 +93,7 @@ stateVars.clockFont = clockFont
 stateVars.dateFont = dateFont
 stateVars.hintFont = hintFont
 stateVars.nameFont = nameFont
-
+stateVars.biggerButtonFont = biggerButtonFont
 
 
 # Widgets
