@@ -4,9 +4,9 @@ import webbrowser
 import random
 import time
 import os
-from PIL import Image, ImageTk
-import stateVars
-import config_manager
+from PIL import Image, ImageTk, ImageSequence
+os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = "hide"
+import pygame
 
 
 # Early defs in main.py
@@ -18,6 +18,9 @@ def resource_path(relative_path):
         base_path = os.path.dirname(__file__)
     return os.path.join(base_path, "Assets", relative_path)
 
+import lo_fi
+import stateVars
+import config_manager
 
 # Command History Management
 def load_saved_history():
@@ -188,6 +191,10 @@ def reset_app_config():
     stateVars.command_history = []
     stateVars.history_index = 0
     stateVars.secrets_enabled = False
+    stateVars.rootWidth = 800
+    stateVars.rootHeight = 700
+    stateVars.windowed_width = 800
+    stateVars.windowed_height = 700
     stateVars.username = "CRT_SYSADMIN"
     set_flicker(stateVars.config.get("flicker_enabled", True))
     set_beam(stateVars.config.get("beam_enabled", True))
@@ -247,6 +254,8 @@ def apply_font_scale():
         stateVars.rootHeight = new_h
         stateVars.root.geometry(f"{new_w}x{new_h}")
 
+    rescale_active_gifs()
+
 def scale_fonts(scale):
     new_scale = round(max(0.4, min(3.0, stateVars.font_scale * scale)), 2)
     stateVars.font_scale = float(new_scale)
@@ -276,10 +285,9 @@ def randomise_settings():
 def run_kill_command():
     reset_app_config()
     apply_colour_preset("red")
-    stateVars.root.destroy()
+    stateVars.root.after(5000, stateVars.root.destroy)
 
 # Secrets
-
 def bean():
     beanPopup = tk.Toplevel(stateVars.root)
     beanPopup.title("BEAN!")
@@ -319,7 +327,7 @@ def randomScares():
         stateVars.first_tracking_scare = False
         next_delay = 50000
     else:
-        if not stateVars.is_printing or stateVars.clock_screen_active or stateVars.greet_active:
+        if not stateVars.is_printing or stateVars.clock_screen_active or stateVars.greet_active or stateVars.lofi_active:
             print_term(f"\n{random.choice(scareList)}\n")
         next_delay = random.randint(60001, 300000)
 
@@ -462,6 +470,63 @@ def spillTheBeans():
         return
 
     webbrowser.open_new("https://store.steampowered.com/wishlist/profiles/76561199551605921/")
+
+def hackclub():
+    hackPopup = tk.Toplevel(stateVars.root)
+    hackPopup.title("H8XX0R")
+    hackPopup.geometry("300x300+50+50")
+    hackPopup.resizable(False, False)
+    hackPopup.overrideredirect(True)
+    hackPopup.focus_set()
+    try:
+        hackPopup.iconbitmap(resource_path(stateVars.app_icon))
+    except Exception:
+        pass
+
+    try:
+        hackImage = resource_path(stateVars.hack_icon)
+        img = Image.open(hackImage)
+        img = img.resize((300, 300), Image.LANCZOS)
+        photo = ImageTk.PhotoImage(img)
+        label = tk.Label(hackPopup, image=photo, bg=stateVars.background_colour)
+        label.image = photo
+        hackPopup.photo = photo
+    except Exception:
+        label = tk.Label(hackPopup, text="haxxers", bg=stateVars.background_colour, font=stateVars.titleFont)
+
+    label.pack(fill="both", expand=True)
+
+    hackPopup.bind("<Escape>", lambda e: hackPopup.destroy())
+    hackPopup.bind("q", lambda e: hackPopup.destroy())
+
+def christmas():
+    # Ensure to add photo8.png
+    xmasPopup = tk.Toplevel(stateVars.root)
+    xmasPopup.title("MERRY CHRISTMAS!")
+    xmasPopup.geometry("300x300+50+50")
+    xmasPopup.resizable(False, False)
+    xmasPopup.overrideredirect(True)
+    xmasPopup.focus_set()
+    try:
+        xmasPopup.iconbitmap(resource_path(stateVars.app_icon))
+    except Exception:
+        pass
+
+    try:
+        xmasImage = resource_path(stateVars.christmas_icon)
+        img = Image.open(xmasImage)
+        img = img.resize((300, 300), Image.LANCZOS)
+        photo = ImageTk.PhotoImage(img)
+        label = tk.Label(xmasPopup, image=photo, bg=stateVars.background_colour)
+        label.image = photo
+        xmasPopup.photo = photo
+    except Exception:
+        label = tk.Label(xmasPopup, text="merry christmas", bg=stateVars.background_colour, font=stateVars.titleFont)
+
+    label.pack(fill="both", expand=True)
+
+    xmasPopup.bind("<Escape>", lambda e: xmasPopup.destroy())
+    xmasPopup.bind("q", lambda e: xmasPopup.destroy())
 
 
 # Gamble
@@ -1212,7 +1277,7 @@ def show_startup_clock_screen():
         fg=stateVars.foreground_colour,
         justify="center"
     )
-    stateVars.bigClockDateLabel.place(relx=0.5, rely=0.58, anchor="center")
+    stateVars.bigClockDateLabel.place(relx=0.5, rely=0.6, anchor="center")
 
     stateVars.bigClockHintLabel = tk.Label(stateVars.root,
         text="PRESS ANY KEY TO EXIT!",
@@ -1304,7 +1369,6 @@ def dismiss_greeting_window(event=None):
     return "break"
 
 
-
 # Dynamic window resizing
 def redraw_scanlines(width, height):
     if stateVars.crt_canvas is None:
@@ -1349,14 +1413,20 @@ def on_resize(event):
     if stateVars.termEntry is not None and stateVars.termEntry.winfo_manager() == "place":
         stateVars.termEntry.place(x=35, y=new_h - 55, width=max(100, new_w - 50), height=30)
 
+    rescale_active_gifs()
+
+    config_manager.update_config(stateVars.config, rootWidth=stateVars.rootWidth, rootHeight=stateVars.rootHeight)
+
 def set_fullscreen(fullscreen: bool):
     stateVars.is_fullscreen = fullscreen
     stateVars.root.attributes("-fullscreen", fullscreen)
     config_manager.update_config(stateVars.config, fullscreen=fullscreen)
 
     if not fullscreen:
-        w = getattr(stateVars, "windowed_width", 800)
-        h = getattr(stateVars, "windowed_height", 700)
+        w = stateVars.config.get("rootWidth", getattr(stateVars, "windowed_width", 800))
+        h = stateVars.config.get("rootHeight", getattr(stateVars, "windowed_height", 700))
+        stateVars.windowed_width = w
+        stateVars.windowed_height = h
         stateVars.root.geometry(f"{w}x{h}")
 
 def toggle_window_mode():
@@ -1457,10 +1527,163 @@ def handle_username_entry(original_command, command_bits):
             print_term("Failed To Clear Username\n")
             stateVars.username = "CRT_SYSADMIN"
 
+def bg_music_load():
+    try:
+        pygame.mixer.music.unload()
+        pygame.mixer.music.load(resource_path("bg_music.mp3"))
+        pygame.mixer.music.set_volume(0.3)
+        pygame.mixer.music.play(-1)
+    except Exception as e:
+        messagebox.showerror("Music Fail", f"Failed to load background music: {str(e)}")
+
+def mixer_music_unload():
+    try:
+        pygame.mixer.music.unload()
+    except Exception as e:
+        messagebox.showerror("Music Fail", f"Failed to load background music: {str(e)}")
+
+# GIF Stuff
+def build_scaled_gif_frames(pil_frames, base_size):
+    win_ratio = min(
+        stateVars.rootWidth / stateVars.BASE_ROOT_WIDTH,
+        stateVars.rootHeight / stateVars.BASE_ROOT_HEIGHT
+    )
+    total_scale = max(0.2, stateVars.font_scale * win_ratio)
+    new_w = max(1, round(base_size[0] * total_scale))
+    new_h = max(1, round(base_size[1] * total_scale))
+
+    return [
+        ImageTk.PhotoImage(frame.resize((new_w, new_h), Image.LANCZOS))
+        for frame in pil_frames
+    ]
+
+def start_gif(gif_id, label_widget, filename, base_size=None):
+    """Loads, scales, and animates a GIF on any tk.Label."""
+    stop_gif(gif_id)
+
+    try:
+        gif_path = resource_path(filename)
+        img = Image.open(gif_path)
+
+        # Convert frames to RGBA so resizing works cleanly across all GIF palettes
+        pil_frames = [frame.copy().convert("RGBA") for frame in ImageSequence.Iterator(img)]
+        if not pil_frames:
+            return
+
+        original_w, original_h = img.size
+        if base_size is None:
+            base_size = (original_w, original_h)
+        elif isinstance(base_size, (int, float)):
+            aspect_ratio = original_h / original_w
+            base_size = (int(base_size), max(1, round(base_size * aspect_ratio)))
+
+        tk_frames = build_scaled_gif_frames(pil_frames, base_size)
+        delay = img.info.get("duration", 100)
+        if delay <= 0:
+            delay = 100
+
+        stateVars.active_gifs[gif_id] = {
+            "label": label_widget,
+            "pil_frames": pil_frames,
+            "tk_frames": tk_frames,
+            "base_size": base_size,
+            "delay": delay,
+            "index": 0,
+            "after_id": None,
+            "paused": False,
+        }
+
+        schedule_gif_frame(gif_id)
+    except Exception as e:
+        print_term(f"Failed to load gif '{filename}': {str(e)}\n")
+
+def schedule_gif_frame(gif_id):
+    """Displays current frame and schedules next if not paused"""
+    gif_data = stateVars.active_gifs.get(gif_id)
+    if not gif_data or gif_data.get("paused"):
+        return
+
+    label = gif_data.get("label")
+    if label is None or not label.winfo_exists():
+        stop_gif(gif_id)
+        return
+
+    frames = gif_data["tk_frames"]
+    idx = gif_data["index"] % len(frames)
+    label.config(image=frames[idx])
+
+    gif_data["after_id"] = stateVars.root.after(
+        gif_data["delay"],
+        lambda: advance_gif_frame(gif_id)
+    )
+
+def advance_gif_frame(gif_id):
+    """Moves to next gif frame and renders"""
+    gif_data = stateVars.active_gifs.get(gif_id)
+    if not gif_data or gif_data.get("paused"):
+        return
+
+    gif_data["index"] = (gif_data["index"] + 1) % len(gif_data["tk_frames"])
+    schedule_gif_frame(gif_id)
+
+def pause_gif(gif_id):
+    """Freezes gif on current frame"""
+    gif_data = stateVars.active_gifs.get(gif_id)
+    if not gif_data or gif_data.get("paused"):
+        return
+
+    gif_data["paused"] = True
+    if gif_data.get("after_id") is not None:
+        stateVars.root.after_cancel(gif_data["after_id"])
+        gif_data["after_id"] = None
+
+def resume_gif(gif_id):
+    """Resumes gif from frame"""
+    gif_data = stateVars.active_gifs.get(gif_id)
+    if not gif_data or not gif_data.get("paused"):
+        return
+
+    gif_data["paused"] = False
+    advance_gif_frame(gif_id)
+
+def toggle_gif_pause(gif_id):
+    """Toggles between paused an unpaused gif, returns True if paused"""
+    gif_data = stateVars.active_gifs.get(gif_id)
+    if not gif_data:
+        return False
+
+    if gif_data.get("paused"):
+        resume_gif(gif_id)
+        return False
+    else:
+        pause_gif(gif_id)
+        return True
+
+def stop_gif(gif_id):
+    """Stops the animation loop and clears memory for a specific GIF."""
+    gif_data = stateVars.active_gifs.pop(gif_id, None)
+    if gif_data and gif_data.get("after_id") is not None:
+        stateVars.root.after_cancel(gif_data["after_id"])
+
+def rescale_active_gifs():
+    """Rebuilds frames for all currently playing GIFs to match new font/window scale."""
+    for gif_id, gif_data in list(stateVars.active_gifs.items()):
+        label = gif_data.get("label")
+        if label is None or not label.winfo_exists():
+            stop_gif(gif_id)
+            continue
+
+        gif_data["tk_frames"] = build_scaled_gif_frames(
+            gif_data["pil_frames"],
+            gif_data["base_size"]
+        )
+        idx = gif_data["index"] % len(gif_data["tk_frames"])
+        label.config(image=gif_data["tk_frames"][idx])
+
 
 
 COMMANDS = {
-    "help": lambda: print_term("Commands: quiz, syntax, rickroll, bean, security, greet, secrets, randomise, suggest, bug, luck, clock, window, fullscreen, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, kill, config, cls, username, password \n"),
+    "help": lambda: print_term("Commands: quiz, syntax, rickroll, bean, music, lofi, security, greet, secrets, randomise, suggest, bug, luck, clock, window, fullscreen, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, kill, config, cls, username, password \n"),
     "password": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'password '\n", "password "), 
     "username": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'username '\n", "username "),        
     "config": lambda: prompt_befores("Available Commands: show, reset \nCommands must start with 'config '\n", "config "),
@@ -1490,9 +1713,12 @@ COMMANDS = {
     "exit": lambda: stateVars.root.destroy(),
     "kill": lambda: run_kill_command(),
     # Fun/Secret Commands - no looking!
+    "lofi": lambda: run_with_a_message("Chilling and relaxing...\n", lambda: lo_fi.lofi_window()),
     "bean": lambda: run_with_a_message("BEAN!!!!\n", lambda: bean()),
+    "christmas": lambda: run_with_a_message("Merry Christmas Everyone!\n", lambda: christmas()),
     "sus": lambda: run_with_a_message("AMOGNUS!!!!\n", lambda: mogus()),
     "mogus": lambda: run_with_a_message("SSUUSS!!!!\n", lambda: mogus()),
+    "hackclub": lambda: run_with_a_message("HAXX0R\n", lambda: hackclub()),
     "security": lambda: run_with_a_message("", lambda: fakeAccess()),
     "secrets": lambda: run_with_a_message("Secrets mode toggled...", lambda: toggle_secrets()),
     "dev": lambda: run_with_a_message("", lambda: dev()),
@@ -1518,6 +1744,9 @@ COMMANDS = {
     "beam": lambda: prompt_befores("Available commands: start, stop\n", "beam "),
     "beam start": lambda: run_with_a_message("Beaming\n", lambda: set_beam(True)), 
     "beam stop": lambda: run_with_a_message("Beam stopped\n", lambda: set_beam(False)),
+    "music": lambda: prompt_befores("Available commands: start, stop\n", "music "),
+    "music start": lambda: run_with_a_message("Musicing\n", lambda: bg_music_load()), 
+    "music stop": lambda: run_with_a_message("Music stopped\n", lambda: mixer_music_unload()),
     "speed": lambda: prompt_befores("Available commands: fast, default, slow, custom\n", "speed "),
     "speed fast": lambda: run_with_a_message("Speed set to fast (10ms)\n", lambda: set_speed(10)), 
     "speed default": lambda: run_with_a_message("Speed set to default (25ms)\n", lambda: set_speed(25)),

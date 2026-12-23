@@ -8,7 +8,7 @@ import random
 import time
 os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = "hide"
 import pygame
-from PIL import Image, ImageTk
+from PIL import Image, ImageTk, ImageSequence
 import stateVars
 import quiz_defs
 import config_manager
@@ -30,12 +30,14 @@ stateVars.typeSpeed =stateVars.config.get("type_speed", 25)
 quiz_defs.load_saved_history()
 
 app_icon = quiz_defs.resource_path("app-icon.ico")
-bg_music_path = quiz_defs.resource_path("bg_music.mp3")
-
 
 # Music (initialise)
 pygame.mixer.init()
 
+stateVars.rootWidth = stateVars.config.get("rootWidth", stateVars.rootWidth)
+stateVars.rootHeight = stateVars.config.get("rootHeight", stateVars.rootHeight)
+stateVars.windowed_width = stateVars.rootWidth
+stateVars.windowed_height = stateVars.rootHeight
 
 # Initialise main window
 stateVars.root=tk.Tk()
@@ -77,6 +79,7 @@ clockFont = font.Font(family=stateVars.mainFontFamily, size=96, weight="bold")
 dateFont = font.Font(family=stateVars.mainFontFamily, size=22)
 hintFont = font.Font(family=stateVars.mainFontFamily, size=14)
 nameFont = font.Font(family=stateVars.mainFontFamily, size=64, weight="bold")
+biggerButtonFont = font.Font(family=stateVars.mainFontFamily, size=20, weight="bold")
 
 stateVars.titleFont = titleFont
 stateVars.playerFont = playerFont
@@ -90,7 +93,7 @@ stateVars.clockFont = clockFont
 stateVars.dateFont = dateFont
 stateVars.hintFont = hintFont
 stateVars.nameFont = nameFont
-
+stateVars.biggerButtonFont = biggerButtonFont
 
 
 # Widgets
@@ -208,13 +211,7 @@ quizQuitButton = tk.Button(stateVars.root,
 stateVars.quizQuitButton = quizQuitButton
 
 # Music Logic
-try:
-    pygame.mixer.music.load(bg_music_path)
-    pygame.mixer.music.set_volume(0.3)
-    pygame.mixer.music.play(-1)
-except Exception as e:
-    messagebox.showerror("Music Fail", f"Failed to load background music: {str(e)}")
-
+quiz_defs.bg_music_load()
 
 # Initialise main window
 quiz_defs.apply_crt_flicker()

@@ -31,6 +31,8 @@ mainFontFamily = "Consolas"
 app_icon = "app-icon.ico"
 bean_icon = "photo5.png"
 mogus_icon = "photo6.png"
+hack_icon = "photo7.png"
+christmas_icon = "photo8.png"
 bg_music_path = "bg_music.mp3"
 typeSpeed = 25
 versionNum = 1.8
@@ -59,6 +61,27 @@ greet_name_label = None
 greet_desc_label = None
 username = None
 
+# GIFs
+active_gifs = {}
+
+# lofi variables
+# lofi variables
+lofi_active = False
+lofi_label = None
+lofi_wave = None
+lofi_quit = None
+lofi_prev = None
+lofi_next = None
+lofi_shuffle_btn = None
+lofi_pause = None
+lofi_ispaused = False
+lofi_shuffle = False
+lofi_check_after_id = None
+lofi_playlist = [f"lofi_song{i}.mp3" for i in range(1, 21)]
+lofi_track_index = 0
+
+
+
 # Fonts
 nameFont = None
 titleFont = None
@@ -72,6 +95,7 @@ locked_font = None
 clockFont = None
 dateFont = None
 hintFont = None
+biggerButtonFont = None
 BASE_FONT_SIZES = {
     "titleFont": 28,
     "descFont": 14,
@@ -84,7 +108,8 @@ BASE_FONT_SIZES = {
     "locked_font": 12,
     "clockFont": 96,
     "dateFont": 22,
-    "hintFont": 14
+    "hintFont": 14,
+    "biggerButtonFfont": 20,
 }
 
 # Colours
