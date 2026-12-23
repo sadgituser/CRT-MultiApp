@@ -65,7 +65,6 @@ username = None
 active_gifs = {}
 
 # lofi variables
-# lofi variables
 lofi_active = False
 lofi_label = None
 lofi_wave = None
@@ -80,7 +79,9 @@ lofi_check_after_id = None
 lofi_playlist = [f"lofi_song{i}.mp3" for i in range(1, 21)]
 lofi_track_index = 0
 
-
+# AI Variables
+api_key = None
+ai_model = None
 
 # Fonts
 nameFont = None

@@ -4,6 +4,7 @@ import webbrowser
 import random
 import time
 import os
+import ai_crt
 from PIL import Image, ImageTk, ImageSequence
 os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = "hide"
 import pygame
@@ -1474,14 +1475,14 @@ def handle_password_entry(original_command, command_bits):
         stateVars.termText.config(state="disabled")
 
         if len(command_bits) < 3 or not command_bits[2].strip():
-            print_term("Usage: password set <new_password>")
+            print_term("Usage: password set <new_password>\n")
             return
 
         new_password = command_bits[2].strip()
         if config_manager.update_config(stateVars.config, password=new_password):
-            print_term("Password Set Successfully")
+            print_term("Password Set Successfully\n")
         else:
-            print_term("Failed to set password")
+            print_term("Failed to set password\n")
 
     elif action == "clear":
         stateVars.termText.config(state="normal")
@@ -1489,9 +1490,9 @@ def handle_password_entry(original_command, command_bits):
         stateVars.termText.config(state="disabled")
 
         if config_manager.update_config(stateVars.config, password=""):
-            print_term("Password Cleared Successfully")
+            print_term("Password Cleared Successfully\n")
         else:
-            print_term("Failed To Clear Password")
+            print_term("Failed To Clear Password\n")
 
 def handle_username_entry(original_command, command_bits):
     action = command_bits[1].lower() if len(command_bits) >= 2 else ""
@@ -1683,7 +1684,7 @@ def rescale_active_gifs():
 
 
 COMMANDS = {
-    "help": lambda: print_term("Commands: quiz, syntax, rickroll, bean, music, lofi, security, greet, secrets, randomise, suggest, bug, luck, clock, window, fullscreen, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, kill, config, cls, username, password \n"),
+    "help": lambda: print_term("Commands: api, model, aiinfo, quiz, syntax, rickroll, bean, music, lofi, security, greet, secrets, randomise, suggest, bug, luck, clock, window, fullscreen, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, kill, config, cls, username, password \n"),
     "password": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'password '\n", "password "), 
     "username": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'username '\n", "username "),        
     "config": lambda: prompt_befores("Available Commands: show, reset \nCommands must start with 'config '\n", "config "),
@@ -1734,6 +1735,11 @@ COMMANDS = {
     "undoMistakes": lambda: run_with_a_message("Try to undo the mistakes...\n", lambda: undo_my_mistakes()),
     "scramble": lambda: run_with_a_message("\n", lambda: scramble()),
     "spillTheBeans": lambda: run_with_a_message("Okay, go ahead... if you really want to help\n", lambda: spillTheBeans()),
+    # Actual AI Stuff
+    "aiinfo": lambda: print_term("You can use 'api' and 'model' to set AI credentials, then connect to it.\nStill a WIP tho!\n"),
+    "api": lambda: prompt_befores("Available Commands for Managing AI API Key: set, clear \nCommands must start with 'api '\n", "api "), 
+    "model": lambda: prompt_befores("Available Commands for Managing AI Model: set, clear \nCommands must start with 'model '\n", "model "), 
+    
     # Customisation
     "clock": lambda: prompt_befores("Available commands: show, hide\n", "clock "),
     "clock show": lambda: run_with_a_message("Showing clock\n", lambda: stateVars.clockLabel.place(x=(stateVars.rootWidth - 15), y=20, anchor="ne")), 
@@ -1795,6 +1801,30 @@ def execute_command(e=None):
         if raw_cmd == "usernameclear":
             command_parts = ["username", "clear"]
         handle_username_entry(original_command, command_parts)
+        return
+
+    
+    is_api_key_set = (len(command_parts) >= 2 and command_parts[0].lower() == "api" and command_parts[1].lower() == "set")
+
+    if not is_api_key_set:
+        save_entered_command(original_command)
+
+    if is_api_key_set or raw_cmd in ("api clear", "apiclear"):
+        if raw_cmd == "apiclear":
+            command_parts = ["api", "clear"]
+        ai_crt.handle_api_entry(original_command, command_parts)
+        return
+
+    
+    is_ai_model_set = (len(command_parts) >= 2 and command_parts[0].lower() == "model" and command_parts[1].lower() == "set")
+
+    if not is_ai_model_set:
+        save_entered_command(original_command)
+
+    if is_ai_model_set or raw_cmd in ("model clear", "modelclear"):
+        if raw_cmd == "modelclear":
+            command_parts = ["model", "clear"]
+        ai_crt.handle_model_entry(original_command, command_parts)
         return
 
 
