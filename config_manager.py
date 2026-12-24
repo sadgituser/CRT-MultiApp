@@ -30,7 +30,7 @@ CONFIG_FILE = get_config_directory() / "config.json"
 
 DEFAULT_CONFIG = {
     "api_key": "",
-    "ai_model": "gpt-4o",
+    "ai_model": "gpt-5.5",
     "ai_provider": "openai",
     "password": "",
     "locked": False,

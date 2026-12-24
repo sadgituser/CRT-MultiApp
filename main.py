@@ -12,6 +12,7 @@ from PIL import Image, ImageTk, ImageSequence
 import stateVars
 import quiz_defs
 import config_manager
+from openai import OpenAI, AuthenticationError
 
 stateVars.CONFIG_FILE = config_manager.CONFIG_FILE 
 stateVars.config = config_manager.load_config()

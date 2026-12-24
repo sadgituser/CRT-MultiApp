@@ -82,6 +82,9 @@ lofi_track_index = 0
 # AI Variables
 api_key = None
 ai_model = None
+ai_provider = None
+ai_ready = False
+ai_window_active = False
 
 # Fonts
 nameFont = None

@@ -1684,7 +1684,7 @@ def rescale_active_gifs():
 
 
 COMMANDS = {
-    "help": lambda: print_term("Commands: api, model, aiinfo, quiz, syntax, rickroll, bean, music, lofi, security, greet, secrets, randomise, suggest, bug, luck, clock, window, fullscreen, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, kill, config, cls, username, password \n"),
+    "help": lambda: print_term("Commands: api, provider, model, aiinfo, checkai, startai, quiz, syntax, rickroll, bean, music, lofi, security, greet, secrets, randomise, suggest, bug, luck, clock, window, fullscreen, font, bigclock, flicker, beam, speed, colour change, clear, about, exit, kill, config, cls, username, password \n"),
     "password": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'password '\n", "password "), 
     "username": lambda: prompt_befores("Available Commands: set, clear \nCommands must start with 'username '\n", "username "),        
     "config": lambda: prompt_befores("Available Commands: show, reset \nCommands must start with 'config '\n", "config "),
@@ -1736,9 +1736,13 @@ COMMANDS = {
     "scramble": lambda: run_with_a_message("\n", lambda: scramble()),
     "spillTheBeans": lambda: run_with_a_message("Okay, go ahead... if you really want to help\n", lambda: spillTheBeans()),
     # Actual AI Stuff
-    "aiinfo": lambda: print_term("You can use 'api' and 'model' to set AI credentials, then connect to it.\nStill a WIP tho!\n"),
+    "aiinfo": lambda: print_term("You can use 'api', 'model' & 'provider' to set AI credentials, then connect to it by typing 'checkai' then run the ai using 'startai'.\nThe command 'api' allows you to set an API Key to connct to the AI, but it must be from Hackclub (ai.hackclub.com). The 'provider' & 'model' commands allow you to set an ai model to talk to such as 'anthropic' 'claude (specific version)' or 'openai' 'gpt-5.5'. For a list of what works, go to (ai.hackclub.com/models) or type one of the other ai model/provider commands!\n"),
     "api": lambda: prompt_befores("Available Commands for Managing AI API Key: set, clear \nCommands must start with 'api '\n", "api "), 
-    "model": lambda: prompt_befores("Available Commands for Managing AI Model: set, clear \nCommands must start with 'model '\n", "model "), 
+    "model": lambda: prompt_befores("Available Commands for Managing AI Model: set, clear \nCommands must start with 'model '\n", "model "),
+    "provider": lambda: prompt_befores("Available Commands for Managing AI Provider (such as 'Anthropic' or 'OpenAI'): set, clear \nCommands must start with 'provider '\n", "provider "), 
+    "checkai": lambda: run_with_a_message("Checking AI Credentials!\n", lambda: ai_crt.checkai(None, None, None)),
+    "testai": lambda: run_with_a_message("Running AI Command with Override on AI Model & AI Provider\n", lambda: ai_crt.checkai(_api_key=None, _provider="openai", _model="gpt-5.5")),
+    "startai": lambda: run_with_a_message("Starting AI!\n", lambda: ai_crt.startai()),
     
     # Customisation
     "clock": lambda: prompt_befores("Available commands: show, hide\n", "clock "),
@@ -1827,6 +1831,17 @@ def execute_command(e=None):
         ai_crt.handle_model_entry(original_command, command_parts)
         return
 
+    is_ai_provider_set = (len(command_parts) >= 2 and command_parts[0].lower() == "provider" and command_parts[1].lower() == "set")
+
+    if not is_ai_provider_set:
+        save_entered_command(original_command)
+
+    if is_ai_provider_set or raw_cmd in ("provider clear", "providerclear"):
+        if raw_cmd == "providerclear":
+            command_parts = ["provider", "clear"]
+        ai_crt.handle_provider_entry(original_command, command_parts)
+        return
+
 
     stateVars.termText.config(state="normal")
     stateVars.termText.insert("end", f"{raw_cmd}\n" if stateVars.quiz_setup_step > 0 else raw_cmd)
@@ -1851,7 +1866,6 @@ def execute_command(e=None):
             action()
         else:
             print_term(f"Unknown command: '{cmd}'. Type 'help' for a list of commands.\n")
-
 
 
 # This file cannot be ran, it is a Python (.py) file with all of the functions that assists main.py working in CRT-MultiApp.
