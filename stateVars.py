@@ -85,6 +85,7 @@ ai_model = None
 ai_provider = None
 ai_ready = False
 ai_window_active = False
+ai_test_widget = None
 
 # Fonts
 nameFont = None

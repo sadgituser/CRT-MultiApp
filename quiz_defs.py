@@ -1136,6 +1136,7 @@ def end_quiz(msg):
     stateVars.crt_canvas.itemconfigure("scanlines", state="normal")
     stateVars.crt_canvas.itemconfigure(stateVars.moving_scanline, state="normal")
     show_terminal_from_quiz()
+    restore_escape_fullscreen()
     print_term(msg)
 
 
@@ -1208,6 +1209,8 @@ def unlock_app():
 
     if (not stateVars.is_paused and not stateVars.waiting_for_next and stateVars.quizQuestionLabel.winfo_manager() == "place"):
         stateVars.current_timer_id = stateVars.root.after(1000, update_quiz_timer)
+
+    restore_escape_fullscreen()
 
 # Big Clock Screen on startup
 def update_big_clock_display():
@@ -1313,6 +1316,7 @@ def dismiss_startup_clock(event=None):
     stateVars.titleLabel.place(x=(stateVars.rootWidth // 2), y=20, anchor="n")
     stateVars.clockLabel.place(x=(stateVars.rootWidth - 15), y=20, anchor="ne")
     show_terminal_from_quiz()
+    restore_escape_fullscreen()
     return "break"
 
 
@@ -1367,6 +1371,7 @@ def dismiss_greeting_window(event=None):
     stateVars.username = stateVars.username.lower()
     stateVars.username = stateVars.username.capitalize()
     show_terminal_from_quiz()
+    restore_escape_fullscreen()
     return "break"
 
 
@@ -1440,6 +1445,9 @@ def toggle_window_mode():
             stateVars.windowed_height = stateVars.root.winfo_height()
         set_fullscreen(True)
         print_term("Switched to windowless fullscreen.\n")
+
+def restore_escape_fullscreen():
+    stateVars.root.bind("<Escape>", lambda e: set_fullscreen(False))
 
 def focus_terminal_entry():
     if getattr(stateVars, "is_locked", False) or getattr(stateVars, "clock_screen_active", False):

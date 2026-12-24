@@ -160,20 +160,27 @@ def startai():
     stateVars.crt_canvas.itemconfigure("scanlines", state="normal")
     stateVars.crt_canvas.itemconfigure(stateVars.moving_scanline, state=("normal" if stateVars.beam_enabled else "hidden"))
 
-    # Rest of code for interacting with the AI & widgets!
+    stateVars.ai_test_widget = tk.Label(stateVars.root,
+        text="TEST!",
+        font=stateVars.dateFont,
+        bg=stateVars.background_colour,
+        fg=stateVars.foreground_colour,
+        justify="center"
+    )
+    stateVars.ai_test_widget.place(relx=0.5, rely=0.1, anchor="center")
 
     stateVars.titleLabel.place_forget()
     stateVars.root.bind("<Escape>", dismiss_ai_window, add="+")
 
 
-def dismiss_ai_window():
+def dismiss_ai_window(event=None):
     if not stateVars.ai_window_active:
         return
 
     stateVars.ai_window_active = False
     stateVars.root.unbind("<Escape>")
 
-    for widget_name in ("ai_test_widget"):
+    for widget_name in ("ai_test_widget",):
         widget = getattr(stateVars, widget_name, None)
         if widget is not None:
             widget.destroy()
@@ -181,6 +188,7 @@ def dismiss_ai_window():
 
     stateVars.titleLabel.place(x=(stateVars.rootWidth // 2), y=20, anchor="n")
     quiz_defs.show_terminal_from_quiz()
+    quiz_defs.restore_escape_fullscreen()
     return "break"
 
 
